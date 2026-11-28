@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U4.1: panel — üstte canlı saat + sonraki tarama sayacı (eskiden son tarama saati yazıyordu); BNF sekmesinde 'sıradaki işleme ne kadar kaldı' kutusu; BNF listesi 25 coin
 # U4.0: + 🇯🇵 BNF (Takashi Kotegawa) — 3. kağıt sekme, ayrı 100 $. Fiyat 25 GÜNLÜK ortalamanın %20 altına inince LONG, %20 üstüne çıkınca SHORT
 #       (kesişim, 15 dk kapanışında), hemen girer · tek hedef %10 · stop %15 · en çok 6 saat · ters yok. Lab 4 ay: +13/+1/+12/+16 = +41,8 $ (4 ayın 4'ü artı)
 # U3.1: panel — hiç zararlı işlem yoksa kâr faktörü '–' yerine '∞' (yeşil); '–' eksi sanılıyordu
@@ -27,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
-V = "U4.0 (29.11 00:10)"
+V = "U4.1 (29.11 00:40)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -203,7 +204,7 @@ def tara(tk):
                 else: log(f"✖️ {ad(s)} BNF sinyali ({sp * 100:+.0f}%) ama sınır dolu", BNF)
         if s in S["acik"] or s in SEN["acik"] or s in BNF["acik"] or t2: D["mum"][s] = {"t": time.time(), "m": m[-40:]}
     izle.sort(key=lambda x: (not x["tam"], -abs(x["g2"])))
-    bz.sort(key=lambda x: -abs(x["sp"])); D["bnf_izle"] = bz[:15]
+    bz.sort(key=lambda x: -abs(x["sp"])); D["bnf_izle"] = bz[:25]
     D["izle"] = izle[:15]; D["tarama_t"] = int(time.time()); kaydet()
 
 def grafik_guncelle():
