@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U3.1: panel — hiç zararlı işlem yoksa kâr faktörü '–' yerine '∞' (yeşil); '–' eksi sanılıyordu
 # U3.0: + 🧪 SADIK'IN STRATEJİSİ (ayrı sekme, ayrı 100 $ kağıt kasa) — aynı sinyal ve %5 geri çekilme limiti, ama:
 #       limit dolmadan önce SON KONTROL (2 gün + 1 saat + 15 dk hâlâ aynı yönde mi? son 15 dk taramasına göre) · stop sonrası TERS AÇMA YOK
 #       (laboratuvarda 4 ay: −10,7 $; Üçlü Onay +86,7 $ — Sadık canlı kağıtta yan yana görmek istedi). Üçlü Onay'ın kuralları değişmedi.
@@ -24,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
-V = "U3.0 (28.11 11:00)"
+V = "U3.1 (28.11 16:25)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
