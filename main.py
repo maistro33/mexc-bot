@@ -1,4 +1,7 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U6.0: 🧪 Senin (Sadık'ın isteği): teyitler kaldırıldı. Son 4 adet 15 dk mumu hepsi yeşil → SHORT, hepsi kırmızı → LONG; o fiyattan
+#       LİMİT emir (maker %0,02), 15 dk geçerli; işlem sayısı sınırı yok (sadece kağıt nakit). Çıkışlar aynı (stop %15, TP %2 merdiven, 6 sa).
+#       Lab 4 ay: −81,7/+17,5/−48,0/−52,5 = −164,7 $ (~100 işlem/gün, %57 kazanan) — Sadık bilerek denemek istedi.
 # U5.1: 🎈 Pompa Sonu 15 dk kapanışını beklemiyor — 4 saatlik dibe STOP emri koyuyor, fiyat dibi kırdığı an (4 sn içinde) giriyor;
 #       tepeden uzaklık sınırı %25 → %35. Lab: +25,7/−11,0/+33,3/+24,0 = +72,0 $ (eski +46,4); stop emri her uzaklık sınırında artı (+25…+72).
 # U5.0: + 🎈 POMPA SONU (Claude'un fikri, 4. kağıt sekme, ayrı 100 $): büyük oyuncular küçük coini pompalar, tepede dağıtır, bırakır.
@@ -41,7 +44,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
-V = "U5.1 (01.12 17:10)"
+V = "U6.0 (01.12 21:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -116,11 +119,11 @@ def kripto_listesi():
 # ───────────────────────── İŞLEM ─────────────────────────
 def tp_fiyat(q, k): return q["giris"] * (1 + q["u"] * q.get("adim", TP_ADIM) * (k + 1))      # k=0 → TP1
 
-def ac(s, u, c, neden, ters=0, H=None, tek=None, stop=None, adim=None, saat=None):
+def ac(s, u, c, neden, ters=0, H=None, tek=None, stop=None, adim=None, saat=None, ucret=TAKER):
     H = S if H is None else H
     g = c * (1 + u * KAYMA); st = stop if stop else g * (1 - u * SL); ad_ = adim or TP_ADIM
     with KIL:
-        H["nakit"] -= MJ + MJ * LEV * TAKER
+        H["nakit"] -= MJ + MJ * LEV * ucret
         H["acik"][s] = {"u": u, "giris": g, "stop": st, "stop0": st, "tik": 0, "tik_t": 0, "tikler": [],
                         "adet": MJ * LEV / g, "t": int(time.time()), "neden": neden, "ters": ters, "tek": tek, "adim": ad_, "saat": saat or MAX_SAAT}
     log(f"{'🟢 LONG' if u == 1 else '🔴 SHORT'} {ad(s)} @ {g:.6g} · {neden} · stop {st:.6g} · " + (f"hedef {g * (1 + u * tek):.6g}" if tek else f"TP1 {g * (1 + u * ad_):.6g}"), H)
@@ -137,30 +140,34 @@ def kapat(s, cik, neden, H=None):
         del H["gecmis"][:-500]; H["son_kapanis"][s] = time.time()
     log(f"{'💰' if top > 0 else '🔻'} {ad(s)} kapandı · {neden} · {top:+.3f} $", H); kaydet()
 
-def yonet(H=None, ters_ac=True, kontrol=False):                         # her 4 sn · U3.0: hesap + kural seçenekleri
+def yonet(H=None, ters_ac=True, kontrol=False, sinir=True):                         # her 4 sn · U3.0: hesap + kural seçenekleri
     H = S if H is None else H
     if H is S and UCLU_DUR:
         ters_ac = False
         if H["bek"]:
             with KIL: n = len(H["bek"]); H["bek"].clear()
             log(f"⏸ Üçlü Onay durduruldu — {n} bekleyen limit iptal, açık işlemler kurala göre kapanacak", H); kaydet()
+    if H is SEN:                                                        # U6.0: eski kuralın %5 limitlerini temizle
+        for k in [k for k, b in H["bek"].items() if not b.get("sessiz")]: H["bek"].pop(k, None)
     for s, b in list(H["bek"].items()):                                 # U2.0: bekleyen geri çekilme limitleri
         c = D["fiyat"].get(s)
         if time.time() > b["son"]:
             with KIL: H["bek"].pop(s, None)
-            if b.get("stopemri"): continue                              # U5.1: pompa sonu stop emri her taramada yenilenir — sessiz
+            if b.get("stopemri") or b.get("sessiz"): continue                              # U5.1: pompa sonu stop emri her taramada yenilenir — sessiz
             log(f"⌛ {ad(s)} limit {b['p']:.6g} — {GERI_SAAT} saatte dolmadı, iptal", H); continue
         if not c or s in H["acik"]: continue
         if (b["u"] * (c - b["p"]) < 0) if b.get("stopemri") else (b["u"] * (c - b["p"]) > 0): continue   # U5.1: stop emri kırılınca dolar
         if kontrol and s not in D["durum"]: continue                    # U3.0: bu coin henüz taranmadı (yeniden başlama) — tarama bekle
         with KIL: H["bek"].pop(s, None)
-        if len(H["acik"]) >= MAXA or sum(1 for q in H["acik"].values() if q["u"] == b["u"]) >= YON_MAX or H["nakit"] < MJ * 1.1:
+        if (sinir and (len(H["acik"]) >= MAXA or sum(1 for q in H["acik"].values() if q["u"] == b["u"]) >= YON_MAX)) or H["nakit"] < MJ * 1.1:
             log(f"✖️ {ad(s)} limit doldu ama sınır dolu — girilmedi", H); continue
         if kontrol and D["durum"].get(s) != (b["u"], b["u"], b["u"]):     # U3.0 🧪: son kontrol — üçü hâlâ aynı yönde mi?
             dd = D["durum"].get(s); ok = lambda v: "▲" if v == 1 else "▼" if v == -1 else "–"
             log(f"🚫 {ad(s)} limit doldu ama son kontrol tutmadı (2G {ok(dd[0]) if dd else '?'} · 1S {ok(dd[1]) if dd else '?'} · 15D {ok(dd[2]) if dd else '?'}) — girilmedi", H); continue
         if b.get("stopemri"):
             ac(s, b["u"], c, b["neden"] + f" · dip {b['p']:.6g} kırıldığı an girdi", H=H, stop=b["tepe"] * 1.01, adim=PS_ADIM, saat=PS_SAAT); continue
+        if b.get("maker"):
+            ac(s, b["u"], b["p"] / (1 + b["u"] * KAYMA), b["neden"], H=H, ucret=MAKER); continue
         ac(s, b["u"], b["p"] / (1 + b["u"] * KAYMA), b["neden"] + f" · %{GERI * 100:g} geri çekilmede limit" + (" · son kontrol ✓" if kontrol else ""), H=H)
     for s, q in list(H["acik"].items()):
         c = D["fiyat"].get(s)
@@ -229,7 +236,12 @@ def tara(tk):
         D["durum"][s] = (t2, s1, d15)                                   # U3.0: son kontrol için
         if t2: izle.append({"s": ad(s), "c": C[-1], "g2": round(g2 * 100, 1), "s1": s1, "d15": d15, "tam": t2 == s1 == d15, "hac": round(hac.get(s, 0) / 1e6, 1),
                             "spark": C[-96::4]})
-        for H in ((SEN,) if UCLU_DUR else (S, SEN)):                   # U4.3: Üçlü Onay durduruldu
+        y4 = [1 if x[4] > x[1] else -1 if x[4] < x[1] else 0 for x in m[-4:]]   # U6.0 🧪 Senin: son 4 mum hepsi yeşil → SHORT, hepsi kırmızı → LONG
+        u4 = -1 if all(v == 1 for v in y4) else 1 if all(v == -1 for v in y4) else 0
+        if u4 and s not in SEN["acik"] and time.time() - SEN["son_kapanis"].get(s, 0) >= BEKLE:
+            with KIL: SEN["bek"][s] = {"u": u4, "p": C[-1], "t": int(time.time()), "son": int(time.time()) + 15 * 60, "c0": C[-1], "sessiz": 1, "maker": 1,
+                                       "neden": f"son 4 mum {'yeşil' if u4 == -1 else 'kırmızı'} → {'SHORT' if u4 == -1 else 'LONG'} (limit {C[-1]:.6g})"}
+        for H in (() if UCLU_DUR else (S,)):                           # U4.3: Üçlü Onay durduruldu · U6.0: Senin artık kendi kuralıyla
             if t2 and t2 == s1 == d15 and s not in H["acik"] and s not in H["bek"] and time.time() - H["son_kapanis"].get(s, 0) >= BEKLE:
                 p = C[-1] * (1 - t2 * GERI)                             # U2.0: hemen girme — %5 geri çekilmeyi bekle
                 with KIL: H["bek"][s] = {"u": t2, "p": p, "t": int(time.time()), "son": int(time.time()) + GERI_SAAT * 3600, "c0": C[-1],
@@ -280,7 +292,7 @@ def dongu():
             tk = get("tickers")
             if tk:
                 D["fiyat"] = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}
-                yonet(S, ters_ac=True, kontrol=False); yonet(SEN, ters_ac=False, kontrol=True); yonet(BNF, ters_ac=False); yonet(PS, ters_ac=False)
+                yonet(S, ters_ac=True, kontrol=False); yonet(SEN, ters_ac=False, kontrol=False, sinir=False); yonet(BNF, ters_ac=False); yonet(PS, ters_ac=False)
                 b = int((time.time() - 6) // 900)
                 if b != S.get("bar"):
                     S["bar"] = b
