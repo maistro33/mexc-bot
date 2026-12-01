@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U5.1: 🎈 Pompa Sonu 15 dk kapanışını beklemiyor — 4 saatlik dibe STOP emri koyuyor, fiyat dibi kırdığı an (4 sn içinde) giriyor;
+#       tepeden uzaklık sınırı %25 → %35. Lab: +25,7/−11,0/+33,3/+24,0 = +72,0 $ (eski +46,4); stop emri her uzaklık sınırında artı (+25…+72).
 # U5.0: + 🎈 POMPA SONU (Claude'un fikri, 4. kağıt sekme, ayrı 100 $): büyük oyuncular küçük coini pompalar, tepede dağıtır, bırakır.
 #       Tepeyi tahmin etmez — 3 günde %60+ pompa olmuş coinde 4 saatlik dip KIRILINCA short. Stop: 3 günlük tepenin %1 üstü.
 #       TP merdiveni %5 adım (TP2'de stop TP1'e…), en çok 48 sa, coin başına 24 sa bekleme. Lab 4 ay: +24,6/−15,0/+21,0/+15,8 = +46,4 $,
@@ -39,7 +41,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
-V = "U5.0 (01.12 16:00)"
+V = "U5.1 (01.12 17:10)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -57,7 +59,7 @@ SEN = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int
 BNF = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U4.0: 🇯🇵 BNF
 UCLU_DUR = True                                                         # U4.3: Üçlü Onay yeni işlem açmıyor (açıklar kurala göre kapanır)
 PS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U5.0: 🎈 Pompa Sonu
-PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE = 0.60, 16, 0.05, 48, 86400   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
+PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE, PS_UZAK = 0.60, 16, 0.05, 48, 86400, 0.35   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
 BNF_FON = 0.005                                                         # U4.4: saatlik fonlama eşiği (%) ≈ ±0,04 / 8 saat
 BNF_SAP, BNF_TP, BNF_IZ = 0.20, 0.10, 0.03                                            # 25 günlük ortalamadan sapma eşiği, tek hedef
 D = {"ps_izle": [], "ma": {}, "durum": {}, "fiyat": {}, "izle": [], "tarama_t": 0, "hata": "", "mum": {}, "kripto": set(), "kripto_t": 0}
@@ -146,8 +148,10 @@ def yonet(H=None, ters_ac=True, kontrol=False):                         # her 4 
         c = D["fiyat"].get(s)
         if time.time() > b["son"]:
             with KIL: H["bek"].pop(s, None)
+            if b.get("stopemri"): continue                              # U5.1: pompa sonu stop emri her taramada yenilenir — sessiz
             log(f"⌛ {ad(s)} limit {b['p']:.6g} — {GERI_SAAT} saatte dolmadı, iptal", H); continue
-        if not c or s in H["acik"] or b["u"] * (c - b["p"]) > 0: continue
+        if not c or s in H["acik"]: continue
+        if (b["u"] * (c - b["p"]) < 0) if b.get("stopemri") else (b["u"] * (c - b["p"]) > 0): continue   # U5.1: stop emri kırılınca dolar
         if kontrol and s not in D["durum"]: continue                    # U3.0: bu coin henüz taranmadı (yeniden başlama) — tarama bekle
         with KIL: H["bek"].pop(s, None)
         if len(H["acik"]) >= MAXA or sum(1 for q in H["acik"].values() if q["u"] == b["u"]) >= YON_MAX or H["nakit"] < MJ * 1.1:
@@ -155,6 +159,8 @@ def yonet(H=None, ters_ac=True, kontrol=False):                         # her 4 
         if kontrol and D["durum"].get(s) != (b["u"], b["u"], b["u"]):     # U3.0 🧪: son kontrol — üçü hâlâ aynı yönde mi?
             dd = D["durum"].get(s); ok = lambda v: "▲" if v == 1 else "▼" if v == -1 else "–"
             log(f"🚫 {ad(s)} limit doldu ama son kontrol tutmadı (2G {ok(dd[0]) if dd else '?'} · 1S {ok(dd[1]) if dd else '?'} · 15D {ok(dd[2]) if dd else '?'}) — girilmedi", H); continue
+        if b.get("stopemri"):
+            ac(s, b["u"], c, b["neden"] + f" · dip {b['p']:.6g} kırıldığı an girdi", H=H, stop=b["tepe"] * 1.01, adim=PS_ADIM, saat=PS_SAAT); continue
         ac(s, b["u"], b["p"] / (1 + b["u"] * KAYMA), b["neden"] + f" · %{GERI * 100:g} geri çekilmede limit" + (" · son kontrol ✓" if kontrol else ""), H=H)
     for s, q in list(H["acik"].items()):
         c = D["fiyat"].get(s)
@@ -232,13 +238,15 @@ def tara(tk):
         m1 = M1.get(s)                                                  # U5.0 🎈 Pompa Sonu: 3 günde %60+ pompa, sonra 4 saatlik dip kırılınca SHORT
         if m1 and len(m1) >= 60:
             tepe = max(max(x[2] for x in m1), max(x[2] for x in m[-4:])); taban = min(x[3] for x in m1[:-1])
-            ll = min(x[3] for x in m[-1 - PS_KIR:-1]); pomp = tepe / taban - 1
-            if pomp >= PS_POMP: D["ps_izle"].append({"s": ad(s), "c": C[-1], "pomp": round(pomp * 100), "uzak": round((tepe / C[-1] - 1) * 100, 1), "ll": ll, "kir": round((C[-1] / ll - 1) * 100, 1), "spark": C[-96::4]})
-            if pomp >= PS_POMP and C[-1] < ll <= C[-2] and C[-1] > taban * (1 + PS_POMP / 3) and tepe / C[-1] - 1 <= 0.25 \
-               and s not in PS["acik"] and time.time() - PS["son_kapanis"].get(s, 0) >= PS_BEKLE:
-                if len(PS["acik"]) < MAXA and sum(1 for x in PS["acik"].values() if x["u"] == -1) < YON_MAX and PS["nakit"] >= MJ * 1.1:
-                    ac(s, -1, C[-1], f"3 günde %{pomp * 100:.0f} pompa · 4 sa dip kırıldı · tepe {tepe:.6g}", H=PS, stop=tepe * 1.01, adim=PS_ADIM, saat=PS_SAAT)
-                else: log(f"✖️ {ad(s)} pompa sonu sinyali ama sınır dolu", PS)
+            ll = min(x[3] for x in m[-PS_KIR:]); pomp = tepe / taban - 1       # U5.1: son 4 saatin dibi (kapanan mum dahil)
+            uygun = pomp >= PS_POMP and C[-1] > ll and ll > taban * (1 + PS_POMP / 3) and tepe / ll - 1 <= PS_UZAK
+            if pomp >= PS_POMP: D["ps_izle"].append({"s": ad(s), "c": C[-1], "pomp": round(pomp * 100), "uzak": round((tepe / C[-1] - 1) * 100, 1), "ll": ll,
+                                                     "kir": round((C[-1] / ll - 1) * 100, 1), "uygun": uygun, "spark": C[-96::4]})
+            if uygun and s not in PS["acik"] and time.time() - PS["son_kapanis"].get(s, 0) >= PS_BEKLE:   # U5.1: dibe STOP emri — kırıldığı an girer
+                yeni = s not in PS["bek"]
+                with KIL: PS["bek"][s] = {"u": -1, "p": ll, "t": int(time.time()), "son": int(time.time()) + 16 * 60, "c0": C[-1], "stopemri": 1, "tepe": tepe,
+                                          "neden": f"3 günde %{pomp * 100:.0f} pompa · tepe {tepe:.6g}"}
+                if yeni: log(f"🎯 {ad(s)} pompa sonu emri: 4 sa dibi {ll:.6g} kırılırsa SHORT (şu an %{(C[-1] / ll - 1) * 100:.1f} yukarıda)", PS)
         ma = bnf_ma(s)                                                  # U4.0 🇯🇵 BNF: 25 günlük ortalamadan sapma
         if ma:
             sp, spo = C[-1] / ma - 1, C[-2] / ma - 1
@@ -305,7 +313,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), ps=hesap_veri(PS), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), ps=hesap_veri(PS), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
