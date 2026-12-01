@@ -1,4 +1,8 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U5.0: + 🎈 POMPA SONU (Claude'un fikri, 4. kağıt sekme, ayrı 100 $): büyük oyuncular küçük coini pompalar, tepede dağıtır, bırakır.
+#       Tepeyi tahmin etmez — 3 günde %60+ pompa olmuş coinde 4 saatlik dip KIRILINCA short. Stop: 3 günlük tepenin %1 üstü.
+#       TP merdiveni %5 adım (TP2'de stop TP1'e…), en çok 48 sa, coin başına 24 sa bekleme. Lab 4 ay: +24,6/−15,0/+21,0/+15,8 = +46,4 $,
+#       %62 kazanan; komşu ayarlar (5 gün/%100 pompa) +30…+34 $ — sağlam. Long aynası (çöküş sonrası) başarısız → sadece short.
 # U4.4: 🇯🇵 BNF + 👥 kalabalık filtresi — fonlama ≈ −0,04%/8sa'dan negatifse (herkes short'ta, sıkışma riski) SHORT açmaz;
 #       +0,04%/8sa'dan pozitifse (herkes long'da) LONG açmaz. Lab (fonlama verisi olan 3 ay): +9,5/+23,7/+8,3 vs +6,8/+15,8/+11,0 → toplam +56,1 vs +48,2;
 #       denenen tüm eşiklerde iyileşme. EUL/VANA short stopları bu durumdaydı (fonlama −0,7…−0,8%).
@@ -35,7 +39,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
-V = "U4.4 (01.12 15:00)"
+V = "U5.0 (01.12 16:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -52,9 +56,11 @@ S = {"v": 1, "nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0
 SEN = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U3.0: 🧪 Sadık'ın stratejisi
 BNF = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U4.0: 🇯🇵 BNF
 UCLU_DUR = True                                                         # U4.3: Üçlü Onay yeni işlem açmıyor (açıklar kurala göre kapanır)
+PS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U5.0: 🎈 Pompa Sonu
+PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE = 0.60, 16, 0.05, 48, 86400   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
 BNF_FON = 0.005                                                         # U4.4: saatlik fonlama eşiği (%) ≈ ±0,04 / 8 saat
 BNF_SAP, BNF_TP, BNF_IZ = 0.20, 0.10, 0.03                                            # 25 günlük ortalamadan sapma eşiği, tek hedef
-D = {"ma": {}, "durum": {}, "fiyat": {}, "izle": [], "tarama_t": 0, "hata": "", "mum": {}, "kripto": set(), "kripto_t": 0}
+D = {"ps_izle": [], "ma": {}, "durum": {}, "fiyat": {}, "izle": [], "tarama_t": 0, "hata": "", "mum": {}, "kripto": set(), "kripto_t": 0}
 
 def get(yol, **q):
     for i in range(3):
@@ -68,19 +74,19 @@ def get(yol, **q):
 def log(m, H=None):
     H = S if H is None else H
     with KIL: H["log"].append([int(time.time()), m]); del H["log"][:-200]
-    print(("🧪 " if H is SEN else "🇯🇵 " if H is BNF else "") + m, flush=True)
+    print(("🧪 " if H is SEN else "🇯🇵 " if H is BNF else "🎈 " if H is PS else "") + m, flush=True)
 
 def kaydet():
     with KIL:
         tmp = DOSYA + ".tmp"
-        with open(tmp, "w") as f: json.dump(dict(S, sen=SEN, bnf=BNF), f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
+        with open(tmp, "w") as f: json.dump(dict(S, sen=SEN, bnf=BNF, ps=PS), f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, DOSYA)
 
 def yukle():
     try:
         d = json.load(open(DOSYA))
         if d.get("v") == 1:
-            BNF.update(d.pop("bnf", None) or {})
+            BNF.update(d.pop("bnf", None) or {}); PS.update(d.pop("ps", None) or {})
             if "sen" in d: SEN.update(d.pop("sen") or {})
             else: SEN["bek"] = json.loads(json.dumps(d.get("bek", {})))   # U3.0 ilk açılış: Üçlü'nün bekleyen limitleriyle başla (adil karşılaştırma)
             S.update(d)
@@ -106,16 +112,16 @@ def kripto_listesi():
     return D["kripto"]
 
 # ───────────────────────── İŞLEM ─────────────────────────
-def tp_fiyat(q, k): return q["giris"] * (1 + q["u"] * TP_ADIM * (k + 1))      # k=0 → TP1
+def tp_fiyat(q, k): return q["giris"] * (1 + q["u"] * q.get("adim", TP_ADIM) * (k + 1))      # k=0 → TP1
 
-def ac(s, u, c, neden, ters=0, H=None, tek=None):
+def ac(s, u, c, neden, ters=0, H=None, tek=None, stop=None, adim=None, saat=None):
     H = S if H is None else H
-    g = c * (1 + u * KAYMA)
+    g = c * (1 + u * KAYMA); st = stop if stop else g * (1 - u * SL); ad_ = adim or TP_ADIM
     with KIL:
         H["nakit"] -= MJ + MJ * LEV * TAKER
-        H["acik"][s] = {"u": u, "giris": g, "stop": g * (1 - u * SL), "stop0": g * (1 - u * SL), "tik": 0, "tik_t": 0, "tikler": [],
-                        "adet": MJ * LEV / g, "t": int(time.time()), "neden": neden, "ters": ters, "tek": tek}
-    log(f"{'🟢 LONG' if u == 1 else '🔴 SHORT'} {ad(s)} @ {g:.6g} · {neden} · stop {g * (1 - u * SL):.6g} · " + (f"hedef {g * (1 + u * tek):.6g}" if tek else f"TP1 {g * (1 + u * TP_ADIM):.6g}"), H)
+        H["acik"][s] = {"u": u, "giris": g, "stop": st, "stop0": st, "tik": 0, "tik_t": 0, "tikler": [],
+                        "adet": MJ * LEV / g, "t": int(time.time()), "neden": neden, "ters": ters, "tek": tek, "adim": ad_, "saat": saat or MAX_SAAT}
+    log(f"{'🟢 LONG' if u == 1 else '🔴 SHORT'} {ad(s)} @ {g:.6g} · {neden} · stop {st:.6g} · " + (f"hedef {g * (1 + u * tek):.6g}" if tek else f"TP1 {g * (1 + u * ad_):.6g}"), H)
 
 def kapat(s, cik, neden, H=None):
     H = S if H is None else H
@@ -160,7 +166,7 @@ def yonet(H=None, ters_ac=True, kontrol=False):                         # her 4 
             if ters_ac and asil and not q.get("ters") and len(H["acik"]) < MAXA and sum(1 for x in H["acik"].values() if x["u"] == -u) < YON_MAX and H["nakit"] >= MJ * 1.1:
                 ac(s, -u, c, f"↩️ ters — {'long' if u == 1 else 'short'} stop oldu, trend döndü", ters=1, H=H)   # U2.1
             continue
-        if time.time() - q["t"] > MAX_SAAT * 3600: kapat(s, c * (1 - u * 0.0003), f"⌛ süre ({MAX_SAAT} saat)", H); continue
+        if time.time() - q["t"] > q.get("saat", MAX_SAAT) * 3600: kapat(s, c * (1 - u * 0.0003), f"⌛ süre ({q.get('saat', MAX_SAAT)} saat)", H); continue
         if q.get("tek"):                                                # U4.0 BNF: tek hedef, merdiven yok
             hd = q["giris"] * (1 + u * q["tek"])                        # U4.2: hedefte kapatma yok → iz süren stop (en iyi fiyattan %3 geride)
             q["ex"] = c if "ex" not in q else (max(q["ex"], c) if u == 1 else min(q["ex"], c))
@@ -204,8 +210,8 @@ def tara(tk):
     ad_.sort(key=lambda x: -abs(float(x.get("change24h") or 0))); ad_ = ad_[:EVREN]
     hac = {x["symbol"]: float(x.get("usdtVolume") or 0) for x in ad_}
     ss = [x["symbol"] for x in ad_]
-    with ThreadPoolExecutor(8) as ex: MM = dict(zip(ss, ex.map(kapali15, ss))); list(ex.map(bnf_ma, ss))   # U4.0: BNF ortalamaları paralel
-    izle = []; bz = []
+    with ThreadPoolExecutor(8) as ex: MM = dict(zip(ss, ex.map(kapali15, ss))); list(ex.map(bnf_ma, ss)); M1 = dict(zip(ss, ex.map(lambda x: mumlar(x, "1H", 73), ss)))   # U5.0: 3 günlük tepe/dip   # U4.0: BNF ortalamaları paralel
+    izle = []; bz = []; D["ps_izle"] = []
     for s in ss:
         m = MM.get(s)
         if not m or len(m) < 194: continue
@@ -223,6 +229,16 @@ def tara(tk):
                 with KIL: H["bek"][s] = {"u": t2, "p": p, "t": int(time.time()), "son": int(time.time()) + GERI_SAAT * 3600, "c0": C[-1],
                                          "neden": f"2 gün {g2 * 100:+.0f}% · 1s ✓ · 15dk ✓"}
                 log(f"⏳ {ad(s)} {'LONG' if t2 == 1 else 'SHORT'} sinyali @ {C[-1]:.6g} → limit {p:.6g} (%{GERI * 100:g} geri çekilme bekleniyor, {GERI_SAAT} saat)", H)
+        m1 = M1.get(s)                                                  # U5.0 🎈 Pompa Sonu: 3 günde %60+ pompa, sonra 4 saatlik dip kırılınca SHORT
+        if m1 and len(m1) >= 60:
+            tepe = max(max(x[2] for x in m1), max(x[2] for x in m[-4:])); taban = min(x[3] for x in m1[:-1])
+            ll = min(x[3] for x in m[-1 - PS_KIR:-1]); pomp = tepe / taban - 1
+            if pomp >= PS_POMP: D["ps_izle"].append({"s": ad(s), "c": C[-1], "pomp": round(pomp * 100), "uzak": round((tepe / C[-1] - 1) * 100, 1), "ll": ll, "kir": round((C[-1] / ll - 1) * 100, 1), "spark": C[-96::4]})
+            if pomp >= PS_POMP and C[-1] < ll <= C[-2] and C[-1] > taban * (1 + PS_POMP / 3) and tepe / C[-1] - 1 <= 0.25 \
+               and s not in PS["acik"] and time.time() - PS["son_kapanis"].get(s, 0) >= PS_BEKLE:
+                if len(PS["acik"]) < MAXA and sum(1 for x in PS["acik"].values() if x["u"] == -1) < YON_MAX and PS["nakit"] >= MJ * 1.1:
+                    ac(s, -1, C[-1], f"3 günde %{pomp * 100:.0f} pompa · 4 sa dip kırıldı · tepe {tepe:.6g}", H=PS, stop=tepe * 1.01, adim=PS_ADIM, saat=PS_SAAT)
+                else: log(f"✖️ {ad(s)} pompa sonu sinyali ama sınır dolu", PS)
         ma = bnf_ma(s)                                                  # U4.0 🇯🇵 BNF: 25 günlük ortalamadan sapma
         if ma:
             sp, spo = C[-1] / ma - 1, C[-2] / ma - 1
@@ -235,19 +251,19 @@ def tara(tk):
                 if len(BNF["acik"]) < MAXA and sum(1 for x in BNF["acik"].values() if x["u"] == u) < YON_MAX and BNF["nakit"] >= MJ * 1.1:
                     ac(s, u, C[-1], f"25 gün ort. {sp * 100:+.0f}% {'altında → toparlanma' if u == 1 else 'üstünde → geri dönüş'}", H=BNF, tek=BNF_TP)
                 else: log(f"✖️ {ad(s)} BNF sinyali ({sp * 100:+.0f}%) ama sınır dolu", BNF)
-        if s in S["acik"] or s in SEN["acik"] or s in BNF["acik"] or t2: D["mum"][s] = {"t": time.time(), "m": m[-40:]}
+        if s in S["acik"] or s in SEN["acik"] or s in BNF["acik"] or s in PS["acik"] or t2: D["mum"][s] = {"t": time.time(), "m": m[-40:]}
     izle.sort(key=lambda x: (not x["tam"], -abs(x["g2"])))
     bz.sort(key=lambda x: -abs(x["sp"])); D["bnf_izle"] = bz[:25]
     D["izle"] = izle[:15]; D["tarama_t"] = int(time.time()); kaydet()
 
 def grafik_guncelle():
-    ist = [s for s in set(S["acik"]) | set(SEN["acik"]) | set(BNF["acik"]) if time.time() - D["mum"].get(s, {}).get("t", 0) > 50]
+    ist = [s for s in set(S["acik"]) | set(SEN["acik"]) | set(BNF["acik"]) | set(PS["acik"]) if time.time() - D["mum"].get(s, {}).get("t", 0) > 50]
     if ist:
         with ThreadPoolExecutor(8) as ex:
             for s, m in zip(ist, ex.map(lambda s: mumlar(s, "15m", 40), ist)):
                 if m: D["mum"][s] = {"t": time.time(), "m": m}
     for s in list(D["mum"]):
-        if s not in S["acik"] and s not in SEN["acik"] and s not in BNF["acik"] and time.time() - D["mum"][s]["t"] > 1800: D["mum"].pop(s, None)
+        if s not in S["acik"] and s not in SEN["acik"] and s not in BNF["acik"] and s not in PS["acik"] and time.time() - D["mum"][s]["t"] > 1800: D["mum"].pop(s, None)
 
 def dongu():
     yukle(); log(f"🎯 Üçlü Onay {V} başladı · kağıt"); son_g = 0
@@ -256,7 +272,7 @@ def dongu():
             tk = get("tickers")
             if tk:
                 D["fiyat"] = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}
-                yonet(S, ters_ac=True, kontrol=False); yonet(SEN, ters_ac=False, kontrol=True); yonet(BNF, ters_ac=False)
+                yonet(S, ters_ac=True, kontrol=False); yonet(SEN, ters_ac=False, kontrol=True); yonet(BNF, ters_ac=False); yonet(PS, ters_ac=False)
                 b = int((time.time() - 6) // 900)
                 if b != S.get("bar"):
                     S["bar"] = b
@@ -289,7 +305,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), ps=hesap_veri(PS), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
