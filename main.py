@@ -1,4 +1,7 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U4.4: 🇯🇵 BNF + 👥 kalabalık filtresi — fonlama ≈ −0,04%/8sa'dan negatifse (herkes short'ta, sıkışma riski) SHORT açmaz;
+#       +0,04%/8sa'dan pozitifse (herkes long'da) LONG açmaz. Lab (fonlama verisi olan 3 ay): +9,5/+23,7/+8,3 vs +6,8/+15,8/+11,0 → toplam +56,1 vs +48,2;
+#       denenen tüm eşiklerde iyileşme. EUL/VANA short stopları bu durumdaydı (fonlama −0,7…−0,8%).
 # U4.3: 🎯 Üçlü Onay DURDURULDU — 4,5 günde 100 → 77 $ (121 işlem, pf 0,68); lab'ın en kötü ayından (−19) daha kötü ve 29.11 testi ayara aşırı
 #       hassas çıktı. Yeni işlem/limit/ters yok; açıklar kurala göre kapanır. 🧪 Senin ve 🇯🇵 BNF devam.
 # U4.2: 🇯🇵 BNF — %10 hedefte kapatmıyor; hedef görülünce stop en az +%7'ye çıkar ve en iyi fiyattan %3 geriden izler (süre yine 6 saat).
@@ -32,7 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
-V = "U4.3 (01.12 09:00)"
+V = "U4.4 (01.12 15:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -49,6 +52,7 @@ S = {"v": 1, "nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0
 SEN = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U3.0: 🧪 Sadık'ın stratejisi
 BNF = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U4.0: 🇯🇵 BNF
 UCLU_DUR = True                                                         # U4.3: Üçlü Onay yeni işlem açmıyor (açıklar kurala göre kapanır)
+BNF_FON = 0.005                                                         # U4.4: saatlik fonlama eşiği (%) ≈ ±0,04 / 8 saat
 BNF_SAP, BNF_TP, BNF_IZ = 0.20, 0.10, 0.03                                            # 25 günlük ortalamadan sapma eşiği, tek hedef
 D = {"ma": {}, "durum": {}, "fiyat": {}, "izle": [], "tarama_t": 0, "hata": "", "mum": {}, "kripto": set(), "kripto_t": 0}
 
@@ -179,6 +183,14 @@ def yonet(H=None, ters_ac=True, kontrol=False):                         # her 4 
             log(f"▲ {ad(s)} TP{k} ✓ · " + (f"stop → {q['stop']:.6g} · kilitli {q['adet'] * u * (q['stop'] - q['giris']):+.3f} $" if k >= 2 else "stop yerinde"), H); kaydet()
 
 # ───────────────────────── TARAMA (her 15 dk kapanışı) ─────────────────────────
+def son_fon(s):                                                         # U4.4: son açıklanan fonlama, saat başına % (aralık 1/4/8 sa olabilir)
+    r = get("history-fund-rate", symbol=s, pageSize=3, pageNo=1)
+    try:
+        a = sorted((int(x["fundingTime"]), float(x["fundingRate"])) for x in r)
+        sa = (a[-1][0] - a[-2][0]) / 3600_000 if len(a) >= 2 and a[-1][0] > a[-2][0] else 8
+        return a[-1][1] / sa * 100
+    except Exception: return None
+
 def bnf_ma(s):                                                         # U4.0: 25 günlük ortalama (150 × 4 saatlik kapanış), saatte bir yenilenir
     x = D["ma"].get(s)
     if x and time.time() - x[0] < 3600: return x[1]
@@ -216,6 +228,9 @@ def tara(tk):
             sp, spo = C[-1] / ma - 1, C[-2] / ma - 1
             bz.append({"s": ad(s), "c": C[-1], "sp": round(sp * 100, 1), "spark": C[-96::4]})
             u = 1 if sp <= -BNF_SAP < spo else -1 if sp >= BNF_SAP > spo else 0
+            fr = son_fon(s) if u else None                              # U4.4: kalabalık filtresi (saatlik fonlama %)
+            if u and fr is not None and ((u == -1 and fr < -BNF_FON) or (u == 1 and fr > BNF_FON)):
+                log(f"👥 {ad(s)} BNF {'SHORT' if u == -1 else 'LONG'} sinyali ({sp * 100:+.0f}%) ama herkes zaten {'short' if u == -1 else 'long'}'ta (fonlama {fr * 8:+.3f}%/8sa) — girilmedi", BNF); u = 0
             if u and s not in BNF["acik"] and time.time() - BNF["son_kapanis"].get(s, 0) >= BEKLE:
                 if len(BNF["acik"]) < MAXA and sum(1 for x in BNF["acik"].values() if x["u"] == u) < YON_MAX and BNF["nakit"] >= MJ * 1.1:
                     ac(s, u, C[-1], f"25 gün ort. {sp * 100:+.0f}% {'altında → toparlanma' if u == 1 else 'üstünde → geri dönüş'}", H=BNF, tek=BNF_TP)
