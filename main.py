@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U4.3: 🎯 Üçlü Onay DURDURULDU — 4,5 günde 100 → 77 $ (121 işlem, pf 0,68); lab'ın en kötü ayından (−19) daha kötü ve 29.11 testi ayara aşırı
+#       hassas çıktı. Yeni işlem/limit/ters yok; açıklar kurala göre kapanır. 🧪 Senin ve 🇯🇵 BNF devam.
 # U4.2: 🇯🇵 BNF — %10 hedefte kapatmıyor; hedef görülünce stop en az +%7'ye çıkar ve en iyi fiyattan %3 geriden izler (süre yine 6 saat).
 #       Lab 4 ay: +14,6/+6,8/+15,8/+11,0 = +48,2 $ (eski +41,8; iz %2/%3/%5 hepsi daha iyi, her ay ≥ eski)
 # U4.1: panel — üstte canlı saat + sonraki tarama sayacı (eskiden son tarama saati yazıyordu); BNF sekmesinde 'sıradaki işleme ne kadar kaldı' kutusu; BNF listesi 25 coin
@@ -30,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
-V = "U4.2 (30.11 10:00)"
+V = "U4.3 (01.12 09:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -46,6 +48,7 @@ KIL = threading.RLock()
 S = {"v": 1, "nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}, "bar": 0}
 SEN = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U3.0: 🧪 Sadık'ın stratejisi
 BNF = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U4.0: 🇯🇵 BNF
+UCLU_DUR = True                                                         # U4.3: Üçlü Onay yeni işlem açmıyor (açıklar kurala göre kapanır)
 BNF_SAP, BNF_TP, BNF_IZ = 0.20, 0.10, 0.03                                            # 25 günlük ortalamadan sapma eşiği, tek hedef
 D = {"ma": {}, "durum": {}, "fiyat": {}, "izle": [], "tarama_t": 0, "hata": "", "mum": {}, "kripto": set(), "kripto_t": 0}
 
@@ -124,6 +127,11 @@ def kapat(s, cik, neden, H=None):
 
 def yonet(H=None, ters_ac=True, kontrol=False):                         # her 4 sn · U3.0: hesap + kural seçenekleri
     H = S if H is None else H
+    if H is S and UCLU_DUR:
+        ters_ac = False
+        if H["bek"]:
+            with KIL: n = len(H["bek"]); H["bek"].clear()
+            log(f"⏸ Üçlü Onay durduruldu — {n} bekleyen limit iptal, açık işlemler kurala göre kapanacak", H); kaydet()
     for s, b in list(H["bek"].items()):                                 # U2.0: bekleyen geri çekilme limitleri
         c = D["fiyat"].get(s)
         if time.time() > b["son"]:
@@ -197,7 +205,7 @@ def tara(tk):
         D["durum"][s] = (t2, s1, d15)                                   # U3.0: son kontrol için
         if t2: izle.append({"s": ad(s), "c": C[-1], "g2": round(g2 * 100, 1), "s1": s1, "d15": d15, "tam": t2 == s1 == d15, "hac": round(hac.get(s, 0) / 1e6, 1),
                             "spark": C[-96::4]})
-        for H in (S, SEN):
+        for H in ((SEN,) if UCLU_DUR else (S, SEN)):                   # U4.3: Üçlü Onay durduruldu
             if t2 and t2 == s1 == d15 and s not in H["acik"] and s not in H["bek"] and time.time() - H["son_kapanis"].get(s, 0) >= BEKLE:
                 p = C[-1] * (1 - t2 * GERI)                             # U2.0: hemen girme — %5 geri çekilmeyi bekle
                 with KIL: H["bek"][s] = {"u": t2, "p": p, "t": int(time.time()), "son": int(time.time()) + GERI_SAAT * 3600, "c0": C[-1],
@@ -267,7 +275,7 @@ def hesap_veri(H):
 def veri():
     with KIL:
         return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
-                    kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
+                    dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
 
