@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U7.0: 💵 Pompa Sonu GERÇEK PARAYA bağlandı (gercek.py, Sadık'ın açık onayı 02.12: 3 USDT × 5x izole, en çok 3 işlem). Kağıtla birebir aynı kural;
+#       borsada stop, kağıt kapanınca gerçek de kapanır, panelde ✋ Kapat (ISLEM_SIFRE). Toplam gerçek zarar −15 $'da yeni açılış durur.
 # U6.1: 🎈 Pompa Sonu + piyasa genişliği filtresi: altcoinlerin %50'den fazlası 7 günlük ortalamasının üstündeyse (güçlü yükseliş havası) short açmaz.
 #       Lab: +31,5/+6,3/+34,7/+16,9 = +89,4 $ (eski +72,0; kötü 2. ay −11 → +6, 4 ayın 4'ü artı); komşu ayarlar ≤0,7 → +74, 20 gün ≤0,5 → +70.
 # U6.0: 🧪 Senin (Sadık'ın isteği): teyitler kaldırıldı. Son 4 adet 15 dk mumu hepsi yeşil → SHORT, hepsi kırmızı → LONG; o fiyattan
@@ -45,8 +47,9 @@ import json, os, threading, time, traceback, base64, hmac
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
+import gercek                                                           # U7.0: 💵 Pompa Sonu gerçek ikizi
 
-V = "U6.1 (02.12 21:00)"
+V = "U7.0 (02.12 22:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -328,7 +331,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), ps=hesap_veri(PS), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), ps=hesap_veri(PS), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -342,6 +345,17 @@ class Panel(BaseHTTPRequestHandler):
             if a.startswith("Basic ") and hmac.compare_digest(base64.b64decode(a[6:]).decode().split(":", 1)[1], sif): return True
         except Exception: pass
         self.send_response(401); self.send_header("WWW-Authenticate", 'Basic realm="panel"'); self.end_headers(); return False
+
+    def do_POST(self):                                                  # U7.0: ✋ gerçek işlemi kapat (ISLEM_SIFRE)
+        if not self._izin(): return
+        try:
+            n = int(self.headers.get("Content-Length") or 0); j = json.loads(self.rfile.read(min(n, 2000)) or b"{}")
+            if self.path.split("?")[0].rstrip("/") != "/api/kapat": raise ValueError("yok")
+            ok, m = gercek.sifre_dogru(j.get("sifre"))
+            if ok: ok, m = gercek.kapat(str(j.get("s", ""))[:20])
+        except Exception as e: ok, m = False, "Hata: " + str(e)[:80]
+        b = json.dumps({"ok": ok, "m": m}, ensure_ascii=False).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(b)
 
     def do_GET(self):
         if not self._izin(): return
@@ -368,4 +382,5 @@ def genislik_dongu():                                                   # U5.2: 
 if __name__ == "__main__":
     threading.Thread(target=dongu, daemon=True).start()
     threading.Thread(target=genislik_dongu, daemon=True).start()
+    gercek.basla(PS, KLASOR)                                            # U7.0
     ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "8080"))), Panel).serve_forever()

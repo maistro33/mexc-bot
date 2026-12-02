@@ -1,0 +1,192 @@
+# 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.0 (02.12)
+# Sadık 02.12'de açıkça onayladı: "şimdi küçük başla", işlem başı 3 USDT marjin, 5x izole, aynı anda en çok 3 gerçek işlem.
+# Kural kağıttaki Pompa Sonu ile birebir aynı: kağıt bot short açınca gerçekte de piyasa emriyle short açılır;
+# kağıttaki stop (tepe+%1, TP merdiveninde kilitlenen stop) borsaya da konur/taşınır; kağıt işlem kapanınca gerçek de kapanır.
+# Panelde her gerçek işlemin yanında ✋ Kapat düğmesi (ISLEM_SIFRE ile).
+# Güvenlik: borsada her zaman stop emri (bot kapansa bile), toplam gerçekleşen zarar −15 $'a inerse yeni gerçek işlem açılmaz.
+# Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
+import hmac, json, os, threading, time, traceback
+
+GV = "G1.0 (02.12)"
+MJ, LEV, MAXG, ZARAR_SINIR = 3.0, 5, 3, -15.0
+KIL = threading.RLock()
+G = {"islem": {}, "gecmis": [], "log": [], "zarar": 0.0, "kullanilan": {}}    # kullanilan: kağıt işlemin açılış zamanı → aynı işlem iki kez açılmasın
+X = {"ex": None, "mt": 0, "yanlis": [], "bakiye": None, "bakiye_t": 0, "hata": "", "poz": {}}
+DOSYA = None
+
+def hazir(): return bool(os.getenv("BITGET_API") and os.getenv("BITGET_SEC") and os.getenv("BITGET_PASS"))
+def sifre_var(): return len(os.getenv("ISLEM_SIFRE", "")) >= 6
+def ad(s): return s[:-4]
+def cs_(s): return s[:-4] + "/USDT:USDT"
+
+def log(m):
+    with KIL: G["log"].append([int(time.time()), m]); del G["log"][:-150]
+    print("💵 " + m, flush=True)
+
+def kaydet():
+    if not DOSYA: return
+    with KIL:
+        tmp = DOSYA + ".tmp"
+        with open(tmp, "w") as f: json.dump(G, f, ensure_ascii=False)
+        os.replace(tmp, DOSYA)
+
+def yukle(klasor):
+    global DOSYA
+    DOSYA = os.path.join(klasor, "gercek.json")
+    try:
+        with open(DOSYA) as f: G.update(json.load(f))
+    except Exception: pass
+
+def sifre_dogru(s):
+    now = time.time(); X["yanlis"] = [t for t in X["yanlis"] if now - t < 600]
+    if len(X["yanlis"]) >= 5: return False, "Çok fazla yanlış şifre — 10 dk bekle."
+    if sifre_var() and hmac.compare_digest(str(s or ""), os.getenv("ISLEM_SIFRE", "")): return True, ""
+    X["yanlis"].append(now); return False, "İşlem şifresi yanlış."
+
+def ex():
+    if X["ex"] is None:
+        import ccxt
+        x = ccxt.bitget({"apiKey": os.getenv("BITGET_API"), "secret": os.getenv("BITGET_SEC"), "password": os.getenv("BITGET_PASS"),
+                         "options": {"defaultType": "swap"}, "enableRateLimit": True, "timeout": 20000})
+        x.load_markets(); X["ex"] = x; X["mt"] = time.time()
+        try: x.set_position_mode(False, None, {"productType": "USDT-FUTURES"})
+        except Exception: pass
+    elif time.time() - X["mt"] > 3600:
+        try: X["ex"].load_markets(True); X["mt"] = time.time()
+        except Exception: pass
+    return X["ex"]
+
+def poz(x, cs):
+    return next((p for p in x.fetch_positions([cs]) if float(p.get("contracts") or 0) > 0), None)
+
+def plan_iptal(x, cs, oid):
+    if not oid: return
+    for prm in ({"trigger": True, "planType": "pos_loss"}, {"trigger": True, "planType": "loss_plan"}, {"trigger": True, "planType": "normal_plan"}):
+        try: x.cancel_order(oid, cs, prm); return
+        except Exception: pass
+
+def plan_koy(x, cs, adet, fiyat):
+    """Short pozisyon stopu (mark fiyatıyla). Döner (id, fiyat) ya da (None, hata)."""
+    fy = x.price_to_precision(cs, fiyat)
+    try:
+        r = x.private_mix_post_v2_mix_order_place_tpsl_order({"symbol": cs.split("/")[0] + "USDT", "productType": "USDT-FUTURES", "marginCoin": "USDT",
+                                                              "planType": "pos_loss", "triggerPrice": fy, "triggerType": "mark_price", "holdSide": "sell"})
+        oid = (r.get("data") or {}).get("orderId")
+        if str(r.get("code")) == "00000" and oid: return oid, float(fy)
+        hata = str(r)[:140]
+    except Exception as e: hata = str(e)[:140]
+    try:
+        o = x.create_order(cs, "market", "buy", adet, None, {"stopLossPrice": fy, "reduceOnly": True, "marginMode": "isolated"})
+        return o.get("id") or (o.get("info") or {}).get("orderId"), float(fy)
+    except Exception as e: return None, hata + " · " + str(e)[:100]
+
+def kaldirac(x, cs):
+    sym = cs.split("/")[0] + "USDT"; base = {"symbol": sym, "productType": "USDT-FUTURES", "marginCoin": "USDT"}; hata = ""
+    try: x.private_mix_post_v2_mix_account_set_margin_mode(dict(base, marginMode="isolated"))
+    except Exception as e: hata = "izole mod: " + str(e)[:80]
+    for hs in ("long", "short", None):
+        try: x.private_mix_post_v2_mix_account_set_leverage(dict(base, leverage=str(LEV), **({"holdSide": hs} if hs else {})))
+        except Exception as e: hata = (hata + " · " if hata else "") + f"kaldıraç {hs or ''}: " + str(e)[:80]
+    try:
+        d = x.private_mix_get_v2_mix_account_account(base).get("data") or {}
+        mm = d.get("marginMode"); lv = float(d.get("isolatedShortLever") or 0)
+        if mm == "isolated" and abs(lv - LEV) < 0.01: return True, ""
+        return False, f"borsada mod {mm}, izole short kaldıraç {lv:g}x (istenen {LEV}x){' · ' + hata if hata else ''}"
+    except Exception as e: return False, "kaldıraç okunamadı: " + str(e)[:100]
+
+def ac(s, kq):
+    """kq: kağıttaki Pompa Sonu pozisyonu (u=-1, stop=tepe*1.01)."""
+    x = ex(); cs = cs_(s)
+    ok, neden = kaldirac(x, cs)
+    if not ok: log(f"✖️ {ad(s)} gerçek açılmadı — {neden}"); return
+    fiyat = float(x.fetch_ticker(cs)["last"])
+    adet = float(x.amount_to_precision(cs, MJ * LEV / fiyat))
+    if adet <= 0: log(f"✖️ {ad(s)} gerçek açılmadı — adet çok küçük"); return
+    if kq["stop"] <= fiyat * 1.002: log(f"✖️ {ad(s)} gerçek açılmadı — fiyat stopun üstünde"); return
+    o = x.create_order(cs, "market", "sell", adet, None, {"marginMode": "isolated"})
+    time.sleep(1.5); p = poz(x, cs)
+    if not p: log(f"⚠️ {ad(s)} emir gönderildi ama pozisyon görünmüyor ({(o or {}).get('id')})"); return
+    g = float(p.get("entryPrice") or fiyat); adet = float(p["contracts"])
+    sid, sf = plan_koy(x, cs, adet, kq["stop"])
+    with KIL: G["islem"][s] = {"giris": g, "adet": adet, "t": int(time.time()), "kt": kq["t"], "stop": sf if sid else None, "sid": sid}
+    log(f"✅ {ad(s)} GERÇEK SHORT @ {g:g} · {adet:g} adet · {MJ:g} $ × {LEV}x" + (f" · borsada stop {sf:g}" if sid else f" · 🚨 STOP KONAMADI ({sf}) — Bitget'ten elle stop koy!"))
+    kaydet()
+
+def kapandi(s, neden):
+    q = G["islem"].get(s)
+    if not q: return
+    pnl = None
+    try:
+        x = ex()
+        r = x.private_mix_get_v2_mix_position_history_position({"symbol": s, "productType": "USDT-FUTURES", "limit": "5"})
+        for h in ((r.get("data") or {}).get("list") or []):
+            if int(h.get("ctime") or 0) // 1000 >= q["t"] - 60:
+                pnl = float(h.get("netProfit") if h.get("netProfit") not in (None, "") else h.get("pnl") or 0); break
+        if q.get("sid"): plan_iptal(x, cs_(s), q["sid"])
+    except Exception: pass
+    with KIL:
+        G["islem"].pop(s, None)
+        if pnl is not None: G["zarar"] += pnl
+        G["gecmis"].append({"s": ad(s), "giris": q["giris"], "t": q["t"], "tk": int(time.time()), "pnl": round(pnl, 3) if pnl is not None else None, "neden": neden})
+        del G["gecmis"][:-100]
+    log(f"{'💰' if (pnl or 0) > 0 else '🔻'} {ad(s)} GERÇEK KAPANDI · {neden} · " + (f"{pnl:+.3f} $" if pnl is not None else "kâr okunamadı"))
+    kaydet()
+
+def kapat(s, neden="✋ elle kapatıldı"):
+    s = s.upper()
+    if not s.endswith("USDT"): s += "USDT"
+    q = G["islem"].get(s)
+    if not q: return False, "Böyle bir gerçek işlem yok."
+    if q.get("kapaniyor") and time.time() - q["kapaniyor"] < 30: return False, "Zaten kapatılıyor."
+    q["kapaniyor"] = time.time()
+    try:
+        x = ex(); cs = cs_(s); p = poz(x, cs)
+        if p: x.create_order(cs, "market", "buy", float(p["contracts"]), None, {"reduceOnly": True})
+    except Exception as e: q["kapaniyor"] = 0; return False, f"Kapatılamadı: {str(e)[:120]} — Bitget'ten elle kapat!"
+    time.sleep(1.5); kapandi(s, neden); return True, "Kapatıldı."
+
+def senkron(PS):
+    """Her ~10 sn: kağıttaki Pompa Sonu ile gerçeği eşitle."""
+    x = ex()
+    with KIL: acik = dict(G["islem"])
+    for s, q in acik.items():                                  # 1) gerçek açıklar
+        try: p = poz(x, cs_(s))
+        except Exception as e: X["hata"] = str(e)[:120]; continue
+        X["poz"][s] = {"pnl": float(p.get("unrealizedPnl") or 0), "fiyat": float(p.get("markPrice") or 0)} if p else None
+        if not p: kapandi(s, "⛔ borsada stop / dışarıdan kapandı"); continue
+        kq = PS["acik"].get(s)
+        if not kq or kq["t"] != q["kt"]: kapat(s, "🎈 kağıt bot kapattı"); continue
+        if q.get("stop") and abs(kq["stop"] / q["stop"] - 1) > 0.001 and kq["stop"] < q["stop"]:      # kâr kilidi: stopu aşağı taşı
+            yeni_id, fy = plan_koy(x, cs_(s), q["adet"], kq["stop"])
+            if yeni_id:
+                plan_iptal(x, cs_(s), q.get("sid")); q["sid"], q["stop"] = yeni_id, fy
+                log(f"🔒 {ad(s)} gerçek stop → {fy:g}"); kaydet()
+            else: log(f"⚠️ {ad(s)} gerçek stop taşınamadı ({fy}) — eski stop yerinde")
+    if G["zarar"] <= ZARAR_SINIR: return                       # 2) yeni açılışlar (güvenlik sınırı)
+    for s, kq in list(PS["acik"].items()):
+        if s in G["islem"] or kq.get("u") != -1 or str(kq["t"]) in G["kullanilan"] or len(G["islem"]) >= MAXG: continue
+        if time.time() - kq["t"] > 120: G["kullanilan"][str(kq["t"])] = 1; continue          # sadece yeni açılanlar (eski kağıt işlemler gerçeğe taşınmaz)
+        G["kullanilan"][str(kq["t"])] = 1
+        try: ac(s, kq)
+        except Exception as e: log(f"✖️ {ad(s)} gerçek açılamadı — {str(e)[:120]}")
+
+def dongu(PS):
+    while True:
+        try:
+            if hazir():
+                senkron(PS); X["hata"] = ""
+                if time.time() - X["bakiye_t"] > 60:
+                    b = ex().fetch_balance({"type": "swap", "productType": "USDT-FUTURES"})
+                    X["bakiye"] = float(((b.get("USDT") or {}).get("total")) or 0); X["bakiye_t"] = time.time()
+        except Exception as e: X["hata"] = str(e)[:160]; traceback.print_exc()
+        time.sleep(10)
+
+def basla(PS, klasor):
+    yukle(klasor); threading.Thread(target=dongu, args=(PS,), daemon=True).start()
+
+def veri():
+    with KIL:
+        return {"v": GV, "hazir": hazir(), "sifre": sifre_var(), "hata": X["hata"], "bakiye": X["bakiye"], "zarar": round(G["zarar"], 3), "sinir": ZARAR_SINIR,
+                "mj": MJ, "lev": LEV, "maxg": MAXG,
+                "P": [{"s": ad(s), "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "t": q["t"], **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
+                "son": G["gecmis"][-20:][::-1], "log": G["log"][-20:][::-1]}
