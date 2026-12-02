@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U6.1: 🎈 Pompa Sonu + piyasa genişliği filtresi: altcoinlerin %50'den fazlası 7 günlük ortalamasının üstündeyse (güçlü yükseliş havası) short açmaz.
+#       Lab: +31,5/+6,3/+34,7/+16,9 = +89,4 $ (eski +72,0; kötü 2. ay −11 → +6, 4 ayın 4'ü artı); komşu ayarlar ≤0,7 → +74, 20 gün ≤0,5 → +70.
 # U6.0: 🧪 Senin (Sadık'ın isteği): teyitler kaldırıldı. Son 4 adet 15 dk mumu hepsi yeşil → SHORT, hepsi kırmızı → LONG; o fiyattan
 #       LİMİT emir (maker %0,02), 15 dk geçerli; işlem sayısı sınırı yok (sadece kağıt nakit). Çıkışlar aynı (stop %15, TP %2 merdiven, 6 sa).
 #       Lab 4 ay: −81,7/+17,5/−48,0/−52,5 = −164,7 $ (~100 işlem/gün, %57 kazanan) — Sadık bilerek denemek istedi.
@@ -44,7 +46,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
-V = "U6.0 (01.12 21:00)"
+V = "U6.1 (02.12 21:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -62,7 +64,7 @@ SEN = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int
 BNF = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U4.0: 🇯🇵 BNF
 UCLU_DUR = True                                                         # U4.3: Üçlü Onay yeni işlem açmıyor (açıklar kurala göre kapanır)
 PS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U5.0: 🎈 Pompa Sonu
-PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE, PS_UZAK = 0.60, 16, 0.05, 48, 86400, 0.35   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
+PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE, PS_UZAK, PS_GEN = 0.60, 16, 0.05, 48, 86400, 0.35, 0.50   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
 BNF_FON = 0.005                                                         # U4.4: saatlik fonlama eşiği (%) ≈ ±0,04 / 8 saat
 BNF_SAP, BNF_TP, BNF_IZ = 0.20, 0.10, 0.03                                            # 25 günlük ortalamadan sapma eşiği, tek hedef
 D = {"ps_izle": [], "ma": {}, "durum": {}, "fiyat": {}, "izle": [], "tarama_t": 0, "hata": "", "mum": {}, "kripto": set(), "kripto_t": 0}
@@ -251,7 +253,8 @@ def tara(tk):
         if m1 and len(m1) >= 60:
             tepe = max(max(x[2] for x in m1), max(x[2] for x in m[-4:])); taban = min(x[3] for x in m1[:-1])
             ll = min(x[3] for x in m[-PS_KIR:]); pomp = tepe / taban - 1       # U5.1: son 4 saatin dibi (kapanan mum dahil)
-            uygun = pomp >= PS_POMP and C[-1] > ll and ll > taban * (1 + PS_POMP / 3) and tepe / ll - 1 <= PS_UZAK
+            gen = D.get("genislik")                                         # U5.2: piyasa çok coşkuluysa (altcoinlerin yarısından fazlası 7 gün ort. üstünde) short yok
+            uygun = pomp >= PS_POMP and C[-1] > ll and ll > taban * (1 + PS_POMP / 3) and tepe / ll - 1 <= PS_UZAK and (gen is None or gen <= PS_GEN)
             if pomp >= PS_POMP: D["ps_izle"].append({"s": ad(s), "c": C[-1], "pomp": round(pomp * 100), "uzak": round((tepe / C[-1] - 1) * 100, 1), "ll": ll,
                                                      "kir": round((C[-1] / ll - 1) * 100, 1), "uygun": uygun, "spark": C[-96::4]})
             if uygun and s not in PS["acik"] and time.time() - PS["son_kapanis"].get(s, 0) >= PS_BEKLE:   # U5.1: dibe STOP emri — kırıldığı an girer
@@ -325,7 +328,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), ps=hesap_veri(PS), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), ps=hesap_veri(PS), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -349,6 +352,20 @@ class Panel(BaseHTTPRequestHandler):
 
     def log_message(self, *a): pass
 
+def genislik_dongu():                                                   # U5.2: piyasa genişliği — 7 günlük ortalamasının üstündeki altcoin oranı, saatte bir
+    while True:
+        try:
+            ss = [s for s in kripto_listesi() if s.endswith("USDT") and ad(s) not in ESKI]
+            def ust(s):
+                m = mumlar(s, "4H", 42)
+                if not m or len(m) < 34: return None
+                return m[-1][4] > sum(x[4] for x in m) / len(m)
+            with ThreadPoolExecutor(6) as ex: R = [x for x in ex.map(ust, ss) if x is not None]
+            if len(R) >= 100: D["genislik"] = round(sum(R) / len(R), 3); D["genislik_t"] = int(time.time()); D["genislik_n"] = len(R)
+        except Exception as e: print("genişlik hata", e, flush=True)
+        time.sleep(3600)
+
 if __name__ == "__main__":
     threading.Thread(target=dongu, daemon=True).start()
+    threading.Thread(target=genislik_dongu, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "8080"))), Panel).serve_forever()
