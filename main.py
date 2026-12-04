@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U9.2: Sadık 04.12 20:53 "sen yetkilisin": 🟢 Dipten Long'a KAPİTÜLASYON (hacim) filtresi — son 1 saatin en büyük 15 dk hacmi 24 sa ortalamasının ≥5 katı;
+#       düşüş eşiği %25 → %15. Lab 4 ay: +5,1/−2,3/−3,2/+6,3 = +5,9 $ (eski kural −8,5 $), günde ~1 işlem. Az örnek — izleniyor.
 # U9.1: Sadık 04.12 19:41 "sen karar ver": 🎈 POMPA SONU geri açıldı (kağıt + GERÇEK 3 USDT × 2x izole, borsa stopu en çok %30, en çok 2 işlem,
 #       tasfiye ~%45 uzakta). Dipten Long ile yan yana; aynı coinde iki bot birden açmaz (ters yön çakışmasın). Piyasa genişliği filtresi tekrar çalışıyor.
 # U9.0: Sadık 04.12: ESKİ BOTLARIN HEPSİ KALDIRILDI (kod arsiv/main_U8.0.py). Tek bot: 🟢 DİPTEN LONG scalp — 24 saatte %25+ düşmüş coin,
@@ -64,7 +66,7 @@ gps = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(gps)
 gps.BOT, gps.DOSYA_AD, gps.BOT_AD = "PS", "gercek_ps.json", "🎈 Pompa Sonu"
 gps.MJ, gps.LEV, gps.MAXG, gps.STOP_MAX = 3.0, 2, 2, 0.30                # 2x izole tasfiye ~%45 → stop en çok %30
 
-V = "U9.1 (04.12 20:00)"
+V = "U9.2 (04.12 21:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -84,7 +86,8 @@ UCLU_DUR = True                                                         # U4.3: 
 PS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U5.0: 🎈 Pompa Sonu
 PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE, PS_UZAK, PS_GEN = 0.60, 16, 0.05, 48, 86400, 0.35, 0.50   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
 DL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U9.0: 🟢 Dipten Long
-DL_DUS, DL_SL, DL_TP, DL_SAAT, DL_MAX, DL_BEKLE = 0.25, 0.05, 0.02, 6, 4, 7200   # 24 sa'te %25+ düşmüş · stop %5 · TP %2 merdiven · 6 sa · en çok 4 · coin başı 2 sa bekleme
+DL_HAC = 5.0                                                            # U9.2: kapitülasyon hacmi (24 sa ort. katı)
+DL_DUS, DL_SL, DL_TP, DL_SAAT, DL_MAX, DL_BEKLE = 0.15, 0.05, 0.02, 6, 4, 7200   # 24 sa'te %25+ düşmüş · stop %5 · TP %2 merdiven · 6 sa · en çok 4 · coin başı 2 sa bekleme
 ESKI_BOTLAR = False; PS_AKTIF = True                                       # U9.1: Pompa Sonu geri
                                                     # U9.0: Sadık 04.12 — eski botların hepsi kaldırıldı (Üçlü, Senin, BNF, Pompa, Zayıf)
 ZS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}, "gun": ""}   # U8.0: 📉 Zayıf Short
@@ -128,7 +131,7 @@ def ad(s): return s[:-4]
 def mumlar(s, g, n):
     d = get("candles", symbol=s, granularity=g, limit=str(n))
     if not d: return None
-    return [[int(x[0]), float(x[1]), float(x[2]), float(x[3]), float(x[4])] for x in sorted(d, key=lambda x: int(x[0]))]
+    return [[int(x[0]), float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[5]) if len(x) > 5 else 0.0] for x in sorted(d, key=lambda x: int(x[0]))]
 
 def kapali15(s):
     m = mumlar(s, "15m", 200)
@@ -277,10 +280,11 @@ def tara(tk):
                 log(f"⏳ {ad(s)} {'LONG' if t2 == 1 else 'SHORT'} sinyali @ {C[-1]:.6g} → limit {p:.6g} (%{GERI * 100:g} geri çekilme bekleniyor, {GERI_SAAT} saat)", H)
         L_ = [x[3] for x in m]; H_ = [x[2] for x in m]                  # U9.0 🟢 Dipten Long: 24 sa'te %25+ düşmüş, son 1 saatte 24 sa dibi, ilk dönüş mumu → LONG
         d24 = C[-1] / C[-97] - 1; yenidip = min(L_[-4:]) <= min(L_[-99:-4]); don = C[-1] > O[-1] and C[-1] > H_[-2]
-        if d24 <= -0.15: dlz.append({"s": ad(s), "c": C[-1], "d24": round(d24 * 100, 1), "dip": yenidip, "don": don, "uygun": d24 <= -DL_DUS and yenidip, "spark": C[-96::4]})
-        if d24 <= -DL_DUS and yenidip and don and s not in DL["acik"] and s not in PS["acik"] and s not in PS["bek"] and time.time() - DL["son_kapanis"].get(s, 0) >= DL_BEKLE:
+        V_ = [x[5] for x in m[-96:]]; hacx = max(V_[-4:]) / (sum(V_) / len(V_)) if sum(V_) > 0 else 0   # U9.2: kapitülasyon hacmi
+        if d24 <= -0.15: dlz.append({"s": ad(s), "c": C[-1], "d24": round(d24 * 100, 1), "dip": yenidip, "don": don, "hx": round(hacx, 1), "uygun": d24 <= -DL_DUS and yenidip and hacx >= DL_HAC, "spark": C[-96::4]})
+        if d24 <= -DL_DUS and yenidip and don and hacx >= DL_HAC and s not in DL["acik"] and s not in PS["acik"] and s not in PS["bek"] and time.time() - DL["son_kapanis"].get(s, 0) >= DL_BEKLE:
             if len(DL["acik"]) < DL_MAX and DL["nakit"] >= MJ * 1.1:
-                ac(s, 1, D["fiyat"].get(s) or C[-1], f"24 sa'te {d24 * 100:+.0f}% · yeni dip sonrası ilk dönüş mumu", H=DL, stop=(D["fiyat"].get(s) or C[-1]) * (1 - DL_SL), adim=DL_TP, saat=DL_SAAT)
+                ac(s, 1, D["fiyat"].get(s) or C[-1], f"24 sa'te {d24 * 100:+.0f}% · hacim {hacx:.1f}x · yeni dip sonrası ilk dönüş mumu", H=DL, stop=(D["fiyat"].get(s) or C[-1]) * (1 - DL_SL), adim=DL_TP, saat=DL_SAAT)
                 DL["acik"][s]["be"] = 1
             else: log(f"✖️ {ad(s)} dip sinyali ama en çok {DL_MAX} işlem dolu", DL)
         m1 = M1.get(s)                                                  # U5.0 🎈 Pompa Sonu: 3 günde %60+ pompa, sonra 4 saatlik dip kırılınca SHORT
@@ -363,7 +367,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), gercek_ps=gps.veri(), dl_izle=D.get("dl_izle", []), dl_kural={"dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), gercek_ps=gps.veri(), dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
