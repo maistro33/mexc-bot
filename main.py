@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U10.2: Sadık 04.12 21:52 "TP1 çok yakın, en az +0,10 ile kapansın": ⚡ TP adımı %0,7 → %1,5; TP1 gelince stop başa baş değil,
+#       komisyon+kayma sonrası NET +0,10 $ kilitleyen fiyata çekilir (q['kn']). Dipten Long (gerçek ikizi var) değişmedi.
 # U10.1: Sadık 04.12 21:18 "daha hızlı": ⚡ Hızlı Dip artık 5 DAKİKALIK mumlara 5 dk'da bir bakar (ayrı iş parçacığı hizli_dongu):
 #       24 sa'te ≥%5 düşmüş coinler, son 15 dk'da 24 sa dibi + yeşil dönüş mumu + hacim ≥2x → LONG; stop %2, TP %0,7 merdiven (TP1'de başa baş),
 #       en çok 1 sa, en çok 10 işlem, aynı coine 15 dk bekleme. 5 dk verisi lab'da yok — TEST EDİLMEDİ, sadece kağıt.
@@ -72,7 +74,7 @@ gps = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(gps)
 gps.BOT, gps.DOSYA_AD, gps.BOT_AD = "PS", "gercek_ps.json", "🎈 Pompa Sonu"
 gps.MJ, gps.LEV, gps.MAXG, gps.STOP_MAX = 3.0, 2, 2, 0.30                # 2x izole tasfiye ~%45 → stop en çok %30
 
-V = "U10.1 (04.12 21:40)"
+V = "U10.2 (04.12 22:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -93,7 +95,7 @@ PS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(
 PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE, PS_UZAK, PS_GEN = 0.60, 16, 0.05, 48, 86400, 0.35, 0.50   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
 DL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U9.0: 🟢 Dipten Long
 HZ = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U10.0: ⚡ Hızlı Dip (kağıt)
-HZ_DUS, HZ_HAC, HZ_SL, HZ_TP, HZ_SAAT, HZ_MAX, HZ_BEKLE = 0.05, 2.0, 0.02, 0.007, 1, 10, 900   # U10.1: 5 dk mum
+HZ_DUS, HZ_HAC, HZ_SL, HZ_TP, HZ_SAAT, HZ_MAX, HZ_BEKLE = 0.05, 2.0, 0.02, 0.015, 1, 10, 900   # U10.1: 5 dk mum
 DL_HAC = 5.0                                                            # U9.2: kapitülasyon hacmi (24 sa ort. katı)
 DL_DUS, DL_SL, DL_TP, DL_SAAT, DL_MAX, DL_BEKLE = 0.15, 0.05, 0.02, 6, 4, 7200   # 24 sa'te %25+ düşmüş · stop %5 · TP %2 merdiven · 6 sa · en çok 4 · coin başı 2 sa bekleme
 ESKI_BOTLAR = False; PS_AKTIF = True                                       # U9.1: Pompa Sonu geri
@@ -235,7 +237,9 @@ def yonet(H=None, ters_ac=True, kontrol=False, sinir=True):                     
                     q["tikler"].append([int(time.time()), tp_fiyat(q, k), f"TP{k + 1}"]); k += 1
                 del q["tikler"][:-15]
                 if k >= 2 and u * (tp_fiyat(q, k - 2) - q["stop"]) > 0: q["stop"] = tp_fiyat(q, k - 2)
-                elif k >= 1 and q.get("be") and u * (q["giris"] * (1 + u * 0.002) - q["stop"]) > 0: q["stop"] = q["giris"] * (1 + u * 0.002)   # U9.0: TP1'de stop başa baş
+                elif k >= 1 and q.get("be"):
+                    kil = q["giris"] * (1 + u * ((q["kn"] / (q["adet"] * q["giris"]) + 0.0025) if q.get("kn") else 0.002))   # U10.2: kn = net kilit $
+                    if u * (kil - q["stop"]) > 0: q["stop"] = kil   # U9.0: TP1'de stop başa baş
                 q["tik"] = k; q["tik_t"] = int(time.time())
             log(f"▲ {ad(s)} TP{k} ✓ · " + (f"stop → {q['stop']:.6g} · kilitli {q['adet'] * u * (q['stop'] - q['giris']):+.3f} $" if k >= 2 or q.get("be") else "stop yerinde"), H); kaydet()
 
@@ -460,7 +464,7 @@ def hizli_dongu():                                                      # U10.1 
                     if d24 <= -HZ_DUS and yenidip and don and hacx >= HZ_HAC and s not in HZ["acik"] and time.time() - HZ["son_kapanis"].get(s, 0) >= HZ_BEKLE:
                         if len(HZ["acik"]) < HZ_MAX and HZ["nakit"] >= MJ * 1.1:
                             c_ = D["fiyat"].get(s) or C[-1]
-                            ac(s, 1, c_, f"24 sa'te {d24 * 100:+.0f}% · hacim {hacx:.1f}x · 5 dk dönüş mumu", H=HZ, stop=c_ * (1 - HZ_SL), adim=HZ_TP, saat=HZ_SAAT); HZ["acik"][s]["be"] = 1
+                            ac(s, 1, c_, f"24 sa'te {d24 * 100:+.0f}% · hacim {hacx:.1f}x · 5 dk dönüş mumu", H=HZ, stop=c_ * (1 - HZ_SL), adim=HZ_TP, saat=HZ_SAAT); HZ["acik"][s]["be"] = 1; HZ["acik"][s]["kn"] = 0.10
                         else: log(f"✖️ {ad(s)} sinyal ama en çok {HZ_MAX} işlem dolu", HZ)
                 D["hz_izle"] = sorted(hz, key=lambda x: x["d24"])[:15]; D["hz_t"] = int(time.time())
         except Exception as e: print("hızlı hata", e, flush=True); traceback.print_exc()
