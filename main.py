@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U9.1: Sadık 04.12 19:41 "sen karar ver": 🎈 POMPA SONU geri açıldı (kağıt + GERÇEK 3 USDT × 2x izole, borsa stopu en çok %30, en çok 2 işlem,
+#       tasfiye ~%45 uzakta). Dipten Long ile yan yana; aynı coinde iki bot birden açmaz (ters yön çakışmasın). Piyasa genişliği filtresi tekrar çalışıyor.
 # U9.0: Sadık 04.12: ESKİ BOTLARIN HEPSİ KALDIRILDI (kod arsiv/main_U8.0.py). Tek bot: 🟢 DİPTEN LONG scalp — 24 saatte %25+ düşmüş coin,
 #       son 1 saatte 24 saatlik dip yaptı, ilk dönüş mumu (yeşil + önceki mumun tepesini geçti) → LONG. Stop %5, TP %2 merdiven,
 #       TP1'de stop başa baş, TP2'den sonra bir önceki TP'ye; en çok 6 sa, en çok 4 işlem. GERÇEK: 2 USDT × 3x izole.
@@ -55,9 +57,14 @@ import json, os, threading, time, traceback, base64, hmac
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
-import gercek                                                           # U7.0: 💵 Pompa Sonu gerçek ikizi
+import gercek                                                           # U7.0 · U9.0: 💵 Dipten Long gerçek ikizi
+import importlib.util                                                   # U9.1: aynı gercek.py'nin 2. kopyası → 🎈 Pompa Sonu gerçek
+_sp = importlib.util.spec_from_file_location("gercek_ps", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
+gps = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(gps)
+gps.BOT, gps.DOSYA_AD, gps.BOT_AD = "PS", "gercek_ps.json", "🎈 Pompa Sonu"
+gps.MJ, gps.LEV, gps.MAXG, gps.STOP_MAX = 3.0, 2, 2, 0.30                # 2x izole tasfiye ~%45 → stop en çok %30
 
-V = "U9.0 (04.12 14:00)"
+V = "U9.1 (04.12 20:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -78,7 +85,8 @@ PS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(
 PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE, PS_UZAK, PS_GEN = 0.60, 16, 0.05, 48, 86400, 0.35, 0.50   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
 DL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U9.0: 🟢 Dipten Long
 DL_DUS, DL_SL, DL_TP, DL_SAAT, DL_MAX, DL_BEKLE = 0.25, 0.05, 0.02, 6, 4, 7200   # 24 sa'te %25+ düşmüş · stop %5 · TP %2 merdiven · 6 sa · en çok 4 · coin başı 2 sa bekleme
-ESKI_BOTLAR = False                                                     # U9.0: Sadık 04.12 — eski botların hepsi kaldırıldı (Üçlü, Senin, BNF, Pompa, Zayıf)
+ESKI_BOTLAR = False; PS_AKTIF = True                                       # U9.1: Pompa Sonu geri
+                                                    # U9.0: Sadık 04.12 — eski botların hepsi kaldırıldı (Üçlü, Senin, BNF, Pompa, Zayıf)
 ZS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}, "gun": ""}   # U8.0: 📉 Zayıf Short
 ZS_N, ZS_SAAT, ZS_HAC = 3, 48, 3e6                                      # her gün en zayıf 3 coin (7 günlük getiri) · 48 sa tut · 24s hacim ≥ 3M
 BNF_FON = 0.005                                                         # U4.4: saatlik fonlama eşiği (%) ≈ ±0,04 / 8 saat
@@ -270,20 +278,20 @@ def tara(tk):
         L_ = [x[3] for x in m]; H_ = [x[2] for x in m]                  # U9.0 🟢 Dipten Long: 24 sa'te %25+ düşmüş, son 1 saatte 24 sa dibi, ilk dönüş mumu → LONG
         d24 = C[-1] / C[-97] - 1; yenidip = min(L_[-4:]) <= min(L_[-99:-4]); don = C[-1] > O[-1] and C[-1] > H_[-2]
         if d24 <= -0.15: dlz.append({"s": ad(s), "c": C[-1], "d24": round(d24 * 100, 1), "dip": yenidip, "don": don, "uygun": d24 <= -DL_DUS and yenidip, "spark": C[-96::4]})
-        if d24 <= -DL_DUS and yenidip and don and s not in DL["acik"] and time.time() - DL["son_kapanis"].get(s, 0) >= DL_BEKLE:
+        if d24 <= -DL_DUS and yenidip and don and s not in DL["acik"] and s not in PS["acik"] and s not in PS["bek"] and time.time() - DL["son_kapanis"].get(s, 0) >= DL_BEKLE:
             if len(DL["acik"]) < DL_MAX and DL["nakit"] >= MJ * 1.1:
                 ac(s, 1, D["fiyat"].get(s) or C[-1], f"24 sa'te {d24 * 100:+.0f}% · yeni dip sonrası ilk dönüş mumu", H=DL, stop=(D["fiyat"].get(s) or C[-1]) * (1 - DL_SL), adim=DL_TP, saat=DL_SAAT)
                 DL["acik"][s]["be"] = 1
             else: log(f"✖️ {ad(s)} dip sinyali ama en çok {DL_MAX} işlem dolu", DL)
         m1 = M1.get(s)                                                  # U5.0 🎈 Pompa Sonu: 3 günde %60+ pompa, sonra 4 saatlik dip kırılınca SHORT
-        if ESKI_BOTLAR and m1 and len(m1) >= 60:
+        if (ESKI_BOTLAR or PS_AKTIF) and m1 and len(m1) >= 60:
             tepe = max(max(x[2] for x in m1), max(x[2] for x in m[-4:])); taban = min(x[3] for x in m1[:-1])
             ll = min(x[3] for x in m[-PS_KIR:]); pomp = tepe / taban - 1       # U5.1: son 4 saatin dibi (kapanan mum dahil)
             gen = D.get("genislik")                                         # U5.2: piyasa çok coşkuluysa (altcoinlerin yarısından fazlası 7 gün ort. üstünde) short yok
             uygun = pomp >= PS_POMP and C[-1] > ll and ll > taban * (1 + PS_POMP / 3) and tepe / ll - 1 <= PS_UZAK and (gen is None or gen <= PS_GEN)
             if pomp >= PS_POMP: D["ps_izle"].append({"s": ad(s), "c": C[-1], "pomp": round(pomp * 100), "uzak": round((tepe / C[-1] - 1) * 100, 1), "ll": ll,
                                                      "kir": round((C[-1] / ll - 1) * 100, 1), "uygun": uygun, "spark": C[-96::4]})
-            if uygun and s not in PS["acik"] and time.time() - PS["son_kapanis"].get(s, 0) >= PS_BEKLE:   # U5.1: dibe STOP emri — kırıldığı an girer
+            if uygun and s not in PS["acik"] and s not in DL["acik"] and time.time() - PS["son_kapanis"].get(s, 0) >= PS_BEKLE:   # U5.1: dibe STOP emri — kırıldığı an girer
                 yeni = s not in PS["bek"]
                 with KIL: PS["bek"][s] = {"u": -1, "p": ll, "t": int(time.time()), "son": int(time.time()) + 16 * 60, "c0": C[-1], "stopemri": 1, "tepe": tepe,
                                           "neden": f"3 günde %{pomp * 100:.0f} pompa · tepe {tepe:.6g}"}
@@ -322,7 +330,7 @@ def dongu():
             tk = get("tickers")
             if tk:
                 D["fiyat"] = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}
-                yonet(DL, ters_ac=False)                                      # U9.0: sadece Dipten Long
+                yonet(DL, ters_ac=False); yonet(PS, ters_ac=False)                # U9.0 Dipten Long · U9.1 + Pompa Sonu
                 b = int((time.time() - 6) // 900)
                 if b != S.get("bar"):
                     S["bar"] = b
@@ -355,7 +363,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), dl_izle=D.get("dl_izle", []), dl_kural={"dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), gercek_ps=gps.veri(), dl_izle=D.get("dl_izle", []), dl_kural={"dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -376,7 +384,8 @@ class Panel(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0); j = json.loads(self.rfile.read(min(n, 2000)) or b"{}")
             if self.path.split("?")[0].rstrip("/") != "/api/kapat": raise ValueError("yok")
             ok, m = gercek.sifre_dogru(j.get("sifre"))
-            if ok: ok, m = gercek.kapat(str(j.get("s", ""))[:20])
+            s_ = str(j.get("s", ""))[:20]
+            if ok: ok, m = (gps if (s_.upper() + "USDT") in gps.G["islem"] else gercek).kapat(s_)
         except Exception as e: ok, m = False, "Hata: " + str(e)[:80]
         b = json.dumps({"ok": ok, "m": m}, ensure_ascii=False).encode()
         self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(b)
@@ -426,5 +435,7 @@ def genislik_dongu():                                                   # U5.2: 
 
 if __name__ == "__main__":
     threading.Thread(target=dongu, daemon=True).start()
+    threading.Thread(target=genislik_dongu, daemon=True).start()        # U9.1: Pompa Sonu filtresi
+    gps.basla(PS, KLASOR)                                               # U9.1: 🎈 Pompa Sonu gerçek (3 USDT × 2x)
     gercek.basla(DL, KLASOR)                                            # U9.0: gerçek ikiz artık Dipten Long                                            # U7.0
     ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "8080"))), Panel).serve_forever()

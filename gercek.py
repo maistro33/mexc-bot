@@ -1,4 +1,5 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G2.1: Sadık 04.12 19:41 "sen karar ver" → 2. kopya: 🎈 Pompa Sonu SHORT, 3 USDT × 2x izole (tasfiye ~%45), borsa stopu en çok %30, en çok 2 işlem; dosya gercek_ps.json.
 # G2.0: Sadık 04.12 — gerçek ikiz artık 🟢 DİPTEN LONG (long+short destekli), 2 USDT marjin, 3x izole, en çok 4 işlem; zarar sayacı sıfırlandı.
 # G1.2: Sadık 04.12 onayı — 3x izole, 3 USDT marjin (pozisyon 9 $); borsa stopu = kağıt stop ama en fazla girişin %28 üstü (tasfiye ~%31'den önce). Açılış yeniden AÇIK.
 # G1.1: yeni açılış DURDURULDU — 5x izole kaldıraçta tasfiye fiyatı (girişin ~%19 üstü) uzak stoptan önce geliyor (STRK, BTW tam marjin kaybı).
@@ -10,7 +11,8 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G2.0 (04.12)"
+GV = "G2.1 (04.12)"
+BOT, DOSYA_AD, BOT_AD = "DL", "gercek.json", "🟢 Dipten Long"     # G2.1: aynı modülün 2. kopyası 🎈 Pompa Sonu için (main.py ayarlar)
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
 STOP_MAX = 0.28                                                  # G1.2: borsa stopu en fazla girişin %28 üstü (3x izole tasfiye ~%31 — tasfiyeden önce stop)
@@ -37,12 +39,12 @@ def kaydet():
 
 def yukle(klasor):
     global DOSYA
-    DOSYA = os.path.join(klasor, "gercek.json")
+    DOSYA = os.path.join(klasor, DOSYA_AD)
     try:
         with open(DOSYA) as f: G.update(json.load(f))
     except Exception: pass
-    if G.get("bot") != "DL":                                               # G2.0: yeni bot → zarar sayacı sıfırdan
-        G["bot"] = "DL"; G["zarar"] = 0.0; G["kullanilan"] = {}; G["log"].append([int(time.time()), "🟢 Dipten Long'a geçildi — sayaç sıfırlandı"])
+    if G.get("bot") != BOT:                                                # G2.0: yeni bot → zarar sayacı sıfırdan
+        G["bot"] = BOT; G["zarar"] = 0.0; G["kullanilan"] = {}; G["log"].append([int(time.time()), f"{BOT_AD} gerçek başladı — sayaç sıfırlandı"])
 
 def sifre_dogru(s):
     now = time.time(); X["yanlis"] = [t for t in X["yanlis"] if now - t < 600]
@@ -197,7 +199,7 @@ def basla(PS, klasor):
 
 def veri():
     with KIL:
-        return {"v": GV, "hazir": hazir(), "sifre": sifre_var(), "hata": X["hata"], "bakiye": X["bakiye"], "zarar": round(G["zarar"], 3), "sinir": ZARAR_SINIR, "dur": DURDUR,
+        return {"v": GV, "bot": BOT_AD, "hazir": hazir(), "sifre": sifre_var(), "hata": X["hata"], "bakiye": X["bakiye"], "zarar": round(G["zarar"], 3), "sinir": ZARAR_SINIR, "dur": DURDUR,
                 "mj": MJ, "lev": LEV, "maxg": MAXG,
                 "P": [{"s": ad(s), "yon": "LONG" if q.get("u", -1) == 1 else "SHORT", "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "t": q["t"], **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
                 "son": G["gecmis"][-20:][::-1], "log": G["log"][-20:][::-1]}
