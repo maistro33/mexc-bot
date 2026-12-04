@@ -1,4 +1,5 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G1.2: Sadık 04.12 onayı — 3x izole, 3 USDT marjin (pozisyon 9 $); borsa stopu = kağıt stop ama en fazla girişin %28 üstü (tasfiye ~%31'den önce). Açılış yeniden AÇIK.
 # G1.1: yeni açılış DURDURULDU — 5x izole kaldıraçta tasfiye fiyatı (girişin ~%19 üstü) uzak stoptan önce geliyor (STRK, BTW tam marjin kaybı).
 # Sadık 02.12'de açıkça onayladı: "şimdi küçük başla", işlem başı 3 USDT marjin, 5x izole, aynı anda en çok 3 gerçek işlem.
 # Kural kağıttaki Pompa Sonu ile birebir aynı: kağıt bot short açınca gerçekte de piyasa emriyle short açılır;
@@ -8,9 +9,10 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G1.1 (04.12)"
-DURDUR = True   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
-MJ, LEV, MAXG, ZARAR_SINIR = 3.0, 5, 3, -15.0
+GV = "G1.2 (04.12)"
+DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
+MJ, LEV, MAXG, ZARAR_SINIR = 3.0, 3, 3, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
+STOP_MAX = 0.28                                                  # G1.2: borsa stopu en fazla girişin %28 üstü (3x izole tasfiye ~%31 — tasfiyeden önce stop)
 KIL = threading.RLock()
 G = {"islem": {}, "gecmis": [], "log": [], "zarar": 0.0, "kullanilan": {}}    # kullanilan: kağıt işlemin açılış zamanı → aynı işlem iki kez açılmasın
 X = {"ex": None, "mt": 0, "yanlis": [], "bakiye": None, "bakiye_t": 0, "hata": "", "poz": {}}
@@ -109,7 +111,7 @@ def ac(s, kq):
     time.sleep(1.5); p = poz(x, cs)
     if not p: log(f"⚠️ {ad(s)} emir gönderildi ama pozisyon görünmüyor ({(o or {}).get('id')})"); return
     g = float(p.get("entryPrice") or fiyat); adet = float(p["contracts"])
-    sid, sf = plan_koy(x, cs, adet, kq["stop"])
+    sid, sf = plan_koy(x, cs, adet, min(kq["stop"], g * (1 + STOP_MAX)))
     with KIL: G["islem"][s] = {"giris": g, "adet": adet, "t": int(time.time()), "kt": kq["t"], "stop": sf if sid else None, "sid": sid}
     log(f"✅ {ad(s)} GERÇEK SHORT @ {g:g} · {adet:g} adet · {MJ:g} $ × {LEV}x" + (f" · borsada stop {sf:g}" if sid else f" · 🚨 STOP KONAMADI ({sf}) — Bitget'ten elle stop koy!"))
     kaydet()
@@ -158,8 +160,9 @@ def senkron(PS):
         if not p: kapandi(s, "⛔ borsada stop / dışarıdan kapandı"); continue
         kq = PS["acik"].get(s)
         if not kq or kq["t"] != q["kt"]: kapat(s, "🎈 kağıt bot kapattı"); continue
-        if q.get("stop") and abs(kq["stop"] / q["stop"] - 1) > 0.001 and kq["stop"] < q["stop"]:      # kâr kilidi: stopu aşağı taşı
-            yeni_id, fy = plan_koy(x, cs_(s), q["adet"], kq["stop"])
+        hedef = min(kq["stop"], q["giris"] * (1 + STOP_MAX))
+        if q.get("stop") and abs(hedef / q["stop"] - 1) > 0.001 and hedef < q["stop"]:      # kâr kilidi: stopu aşağı taşı
+            yeni_id, fy = plan_koy(x, cs_(s), q["adet"], hedef)
             if yeni_id:
                 plan_iptal(x, cs_(s), q.get("sid")); q["sid"], q["stop"] = yeni_id, fy
                 log(f"🔒 {ad(s)} gerçek stop → {fy:g}"); kaydet()
