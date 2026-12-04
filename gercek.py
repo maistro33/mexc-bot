@@ -1,4 +1,5 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G2.0: Sadık 04.12 — gerçek ikiz artık 🟢 DİPTEN LONG (long+short destekli), 2 USDT marjin, 3x izole, en çok 4 işlem; zarar sayacı sıfırlandı.
 # G1.2: Sadık 04.12 onayı — 3x izole, 3 USDT marjin (pozisyon 9 $); borsa stopu = kağıt stop ama en fazla girişin %28 üstü (tasfiye ~%31'den önce). Açılış yeniden AÇIK.
 # G1.1: yeni açılış DURDURULDU — 5x izole kaldıraçta tasfiye fiyatı (girişin ~%19 üstü) uzak stoptan önce geliyor (STRK, BTW tam marjin kaybı).
 # Sadık 02.12'de açıkça onayladı: "şimdi küçük başla", işlem başı 3 USDT marjin, 5x izole, aynı anda en çok 3 gerçek işlem.
@@ -9,9 +10,9 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G1.2 (04.12)"
+GV = "G2.0 (04.12)"
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
-MJ, LEV, MAXG, ZARAR_SINIR = 3.0, 3, 3, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
+MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
 STOP_MAX = 0.28                                                  # G1.2: borsa stopu en fazla girişin %28 üstü (3x izole tasfiye ~%31 — tasfiyeden önce stop)
 KIL = threading.RLock()
 G = {"islem": {}, "gecmis": [], "log": [], "zarar": 0.0, "kullanilan": {}}    # kullanilan: kağıt işlemin açılış zamanı → aynı işlem iki kez açılmasın
@@ -40,6 +41,8 @@ def yukle(klasor):
     try:
         with open(DOSYA) as f: G.update(json.load(f))
     except Exception: pass
+    if G.get("bot") != "DL":                                               # G2.0: yeni bot → zarar sayacı sıfırdan
+        G["bot"] = "DL"; G["zarar"] = 0.0; G["kullanilan"] = {}; G["log"].append([int(time.time()), "🟢 Dipten Long'a geçildi — sayaç sıfırlandı"])
 
 def sifre_dogru(s):
     now = time.time(); X["yanlis"] = [t for t in X["yanlis"] if now - t < 600]
@@ -69,18 +72,18 @@ def plan_iptal(x, cs, oid):
         try: x.cancel_order(oid, cs, prm); return
         except Exception: pass
 
-def plan_koy(x, cs, adet, fiyat):
-    """Short pozisyon stopu (mark fiyatıyla). Döner (id, fiyat) ya da (None, hata)."""
+def plan_koy(x, cs, adet, fiyat, u=-1):
+    """Pozisyon stopu (mark fiyatıyla). u=1 long, −1 short. Döner (id, fiyat) ya da (None, hata)."""
     fy = x.price_to_precision(cs, fiyat)
     try:
         r = x.private_mix_post_v2_mix_order_place_tpsl_order({"symbol": cs.split("/")[0] + "USDT", "productType": "USDT-FUTURES", "marginCoin": "USDT",
-                                                              "planType": "pos_loss", "triggerPrice": fy, "triggerType": "mark_price", "holdSide": "sell"})
+                                                              "planType": "pos_loss", "triggerPrice": fy, "triggerType": "mark_price", "holdSide": "buy" if u == 1 else "sell"})
         oid = (r.get("data") or {}).get("orderId")
         if str(r.get("code")) == "00000" and oid: return oid, float(fy)
         hata = str(r)[:140]
     except Exception as e: hata = str(e)[:140]
     try:
-        o = x.create_order(cs, "market", "buy", adet, None, {"stopLossPrice": fy, "reduceOnly": True, "marginMode": "isolated"})
+        o = x.create_order(cs, "market", "sell" if u == 1 else "buy", adet, None, {"stopLossPrice": fy, "reduceOnly": True, "marginMode": "isolated"})
         return o.get("id") or (o.get("info") or {}).get("orderId"), float(fy)
     except Exception as e: return None, hata + " · " + str(e)[:100]
 
@@ -93,27 +96,29 @@ def kaldirac(x, cs):
         except Exception as e: hata = (hata + " · " if hata else "") + f"kaldıraç {hs or ''}: " + str(e)[:80]
     try:
         d = x.private_mix_get_v2_mix_account_account(base).get("data") or {}
-        mm = d.get("marginMode"); lv = float(d.get("isolatedShortLever") or 0)
-        if mm == "isolated" and abs(lv - LEV) < 0.01: return True, ""
-        return False, f"borsada mod {mm}, izole short kaldıraç {lv:g}x (istenen {LEV}x){' · ' + hata if hata else ''}"
+        mm = d.get("marginMode"); lv = float(d.get("isolatedLongLever") or 0); ls = float(d.get("isolatedShortLever") or 0)
+        if mm == "isolated" and abs(lv - LEV) < 0.01 and abs(ls - LEV) < 0.01: return True, ""
+        return False, f"borsada mod {mm}, izole kaldıraç long {lv:g}x / short {ls:g}x (istenen {LEV}x){' · ' + hata if hata else ''}"
     except Exception as e: return False, "kaldıraç okunamadı: " + str(e)[:100]
 
 def ac(s, kq):
-    """kq: kağıttaki Pompa Sonu pozisyonu (u=-1, stop=tepe*1.01)."""
+    """kq: kağıttaki pozisyon (u=1 long / −1 short)."""
+    u = kq["u"]
     x = ex(); cs = cs_(s)
     ok, neden = kaldirac(x, cs)
     if not ok: log(f"✖️ {ad(s)} gerçek açılmadı — {neden}"); return
     fiyat = float(x.fetch_ticker(cs)["last"])
     adet = float(x.amount_to_precision(cs, MJ * LEV / fiyat))
     if adet <= 0: log(f"✖️ {ad(s)} gerçek açılmadı — adet çok küçük"); return
-    if kq["stop"] <= fiyat * 1.002: log(f"✖️ {ad(s)} gerçek açılmadı — fiyat stopun üstünde"); return
-    o = x.create_order(cs, "market", "sell", adet, None, {"marginMode": "isolated"})
+    if u * (fiyat - kq["stop"]) <= fiyat * 0.002: log(f"✖️ {ad(s)} gerçek açılmadı — fiyat stopa çok yakın/öte"); return
+    o = x.create_order(cs, "market", "buy" if u == 1 else "sell", adet, None, {"marginMode": "isolated"})
     time.sleep(1.5); p = poz(x, cs)
     if not p: log(f"⚠️ {ad(s)} emir gönderildi ama pozisyon görünmüyor ({(o or {}).get('id')})"); return
     g = float(p.get("entryPrice") or fiyat); adet = float(p["contracts"])
-    sid, sf = plan_koy(x, cs, adet, min(kq["stop"], g * (1 + STOP_MAX)))
-    with KIL: G["islem"][s] = {"giris": g, "adet": adet, "t": int(time.time()), "kt": kq["t"], "stop": sf if sid else None, "sid": sid}
-    log(f"✅ {ad(s)} GERÇEK SHORT @ {g:g} · {adet:g} adet · {MJ:g} $ × {LEV}x" + (f" · borsada stop {sf:g}" if sid else f" · 🚨 STOP KONAMADI ({sf}) — Bitget'ten elle stop koy!"))
+    st0 = max(kq["stop"], g * (1 - STOP_MAX)) if u == 1 else min(kq["stop"], g * (1 + STOP_MAX))
+    sid, sf = plan_koy(x, cs, adet, st0, u)
+    with KIL: G["islem"][s] = {"u": u, "giris": g, "adet": adet, "t": int(time.time()), "kt": kq["t"], "stop": sf if sid else None, "sid": sid}
+    log(f"✅ {ad(s)} GERÇEK {'LONG' if u == 1 else 'SHORT'} @ {g:g} · {adet:g} adet · {MJ:g} $ × {LEV}x" + (f" · borsada stop {sf:g}" if sid else f" · 🚨 STOP KONAMADI ({sf}) — Bitget'ten elle stop koy!"))
     kaydet()
 
 def kapandi(s, neden):
@@ -145,7 +150,7 @@ def kapat(s, neden="✋ elle kapatıldı"):
     q["kapaniyor"] = time.time()
     try:
         x = ex(); cs = cs_(s); p = poz(x, cs)
-        if p: x.create_order(cs, "market", "buy", float(p["contracts"]), None, {"reduceOnly": True})
+        if p: x.create_order(cs, "market", "sell" if q.get("u", -1) == 1 else "buy", float(p["contracts"]), None, {"reduceOnly": True})
     except Exception as e: q["kapaniyor"] = 0; return False, f"Kapatılamadı: {str(e)[:120]} — Bitget'ten elle kapat!"
     time.sleep(1.5); kapandi(s, neden); return True, "Kapatıldı."
 
@@ -159,17 +164,18 @@ def senkron(PS):
         X["poz"][s] = {"pnl": float(p.get("unrealizedPnl") or 0), "fiyat": float(p.get("markPrice") or 0)} if p else None
         if not p: kapandi(s, "⛔ borsada stop / dışarıdan kapandı"); continue
         kq = PS["acik"].get(s)
-        if not kq or kq["t"] != q["kt"]: kapat(s, "🎈 kağıt bot kapattı"); continue
-        hedef = min(kq["stop"], q["giris"] * (1 + STOP_MAX))
-        if q.get("stop") and abs(hedef / q["stop"] - 1) > 0.001 and hedef < q["stop"]:      # kâr kilidi: stopu aşağı taşı
-            yeni_id, fy = plan_koy(x, cs_(s), q["adet"], hedef)
+        if not kq or kq["t"] != q["kt"]: kapat(s, "🤖 kağıt bot kapattı"); continue
+        u = q.get("u", -1)
+        hedef = max(kq["stop"], q["giris"] * (1 - STOP_MAX)) if u == 1 else min(kq["stop"], q["giris"] * (1 + STOP_MAX))
+        if q.get("stop") and abs(hedef / q["stop"] - 1) > 0.001 and u * (hedef - q["stop"]) > 0:      # kâr kilidi: stopu kâr yönüne taşı
+            yeni_id, fy = plan_koy(x, cs_(s), q["adet"], hedef, u)
             if yeni_id:
                 plan_iptal(x, cs_(s), q.get("sid")); q["sid"], q["stop"] = yeni_id, fy
                 log(f"🔒 {ad(s)} gerçek stop → {fy:g}"); kaydet()
             else: log(f"⚠️ {ad(s)} gerçek stop taşınamadı ({fy}) — eski stop yerinde")
     if G["zarar"] <= ZARAR_SINIR or DURDUR: return            # 2) yeni açılışlar (güvenlik sınırı · G1.1 durdurma)
     for s, kq in list(PS["acik"].items()):
-        if s in G["islem"] or kq.get("u") != -1 or str(kq["t"]) in G["kullanilan"] or len(G["islem"]) >= MAXG: continue
+        if s in G["islem"] or str(kq["t"]) in G["kullanilan"] or len(G["islem"]) >= MAXG: continue
         if time.time() - kq["t"] > 120: G["kullanilan"][str(kq["t"])] = 1; continue          # sadece yeni açılanlar (eski kağıt işlemler gerçeğe taşınmaz)
         G["kullanilan"][str(kq["t"])] = 1
         try: ac(s, kq)
@@ -193,5 +199,5 @@ def veri():
     with KIL:
         return {"v": GV, "hazir": hazir(), "sifre": sifre_var(), "hata": X["hata"], "bakiye": X["bakiye"], "zarar": round(G["zarar"], 3), "sinir": ZARAR_SINIR, "dur": DURDUR,
                 "mj": MJ, "lev": LEV, "maxg": MAXG,
-                "P": [{"s": ad(s), "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "t": q["t"], **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
+                "P": [{"s": ad(s), "yon": "LONG" if q.get("u", -1) == 1 else "SHORT", "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "t": q["t"], **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
                 "son": G["gecmis"][-20:][::-1], "log": G["log"][-20:][::-1]}
