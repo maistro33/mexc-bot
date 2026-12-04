@@ -1,4 +1,8 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U8.0: + 📉 ZAYIF SHORT (5. kağıt sekme, ayrı 100 $): her gün UTC 00:00'da son 7 günün en zayıf 3 altcoinini (24s hacim ≥3M, eski coin yok) SHORT'la,
+#       48 saat tut, stop %15, TP yok. Kaynak: kripto kesitsel momentum araştırmaları (kaybedenler kaybetmeye devam eder).
+#       Lab 4 ay: +22,8/+14,2/+17,0/+34,8 = +88,8 $ (4 ayın 4'ü artı, 2 yükseliş ayında da); 27 ayarın 26'sı artı (3/7/14 gün, 3/5/10 coin,
+#       12/24/48 sa). Fonlama maliyeti (short'lar zayıf coinde öder) ~−0,09 $/işlem ≈ −5 $/ay dahil edilmedi → yine artı.
 # U7.0: 💵 Pompa Sonu GERÇEK PARAYA bağlandı (gercek.py, Sadık'ın açık onayı 02.12: 3 USDT × 5x izole, en çok 3 işlem). Kağıtla birebir aynı kural;
 #       borsada stop, kağıt kapanınca gerçek de kapanır, panelde ✋ Kapat (ISLEM_SIFRE). Toplam gerçek zarar −15 $'da yeni açılış durur.
 # U6.1: 🎈 Pompa Sonu + piyasa genişliği filtresi: altcoinlerin %50'den fazlası 7 günlük ortalamasının üstündeyse (güçlü yükseliş havası) short açmaz.
@@ -49,7 +53,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 import gercek                                                           # U7.0: 💵 Pompa Sonu gerçek ikizi
 
-V = "U7.0 (02.12 22:00)"
+V = "U8.0 (04.12 09:30)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -68,6 +72,8 @@ BNF = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int
 UCLU_DUR = True                                                         # U4.3: Üçlü Onay yeni işlem açmıyor (açıklar kurala göre kapanır)
 PS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U5.0: 🎈 Pompa Sonu
 PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE, PS_UZAK, PS_GEN = 0.60, 16, 0.05, 48, 86400, 0.35, 0.50   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
+ZS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}, "gun": ""}   # U8.0: 📉 Zayıf Short
+ZS_N, ZS_SAAT, ZS_HAC = 3, 48, 3e6                                      # her gün en zayıf 3 coin (7 günlük getiri) · 48 sa tut · 24s hacim ≥ 3M
 BNF_FON = 0.005                                                         # U4.4: saatlik fonlama eşiği (%) ≈ ±0,04 / 8 saat
 BNF_SAP, BNF_TP, BNF_IZ = 0.20, 0.10, 0.03                                            # 25 günlük ortalamadan sapma eşiği, tek hedef
 D = {"ps_izle": [], "ma": {}, "durum": {}, "fiyat": {}, "izle": [], "tarama_t": 0, "hata": "", "mum": {}, "kripto": set(), "kripto_t": 0}
@@ -84,19 +90,19 @@ def get(yol, **q):
 def log(m, H=None):
     H = S if H is None else H
     with KIL: H["log"].append([int(time.time()), m]); del H["log"][:-200]
-    print(("🧪 " if H is SEN else "🇯🇵 " if H is BNF else "🎈 " if H is PS else "") + m, flush=True)
+    print(("🧪 " if H is SEN else "🇯🇵 " if H is BNF else "🎈 " if H is PS else "📉 " if H is ZS else "") + m, flush=True)
 
 def kaydet():
     with KIL:
         tmp = DOSYA + ".tmp"
-        with open(tmp, "w") as f: json.dump(dict(S, sen=SEN, bnf=BNF, ps=PS), f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
+        with open(tmp, "w") as f: json.dump(dict(S, sen=SEN, bnf=BNF, ps=PS, zs=ZS), f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, DOSYA)
 
 def yukle():
     try:
         d = json.load(open(DOSYA))
         if d.get("v") == 1:
-            BNF.update(d.pop("bnf", None) or {}); PS.update(d.pop("ps", None) or {})
+            BNF.update(d.pop("bnf", None) or {}); PS.update(d.pop("ps", None) or {}); ZS.update(d.pop("zs", None) or {})
             if "sen" in d: SEN.update(d.pop("sen") or {})
             else: SEN["bek"] = json.loads(json.dumps(d.get("bek", {})))   # U3.0 ilk açılış: Üçlü'nün bekleyen limitleriyle başla (adil karşılaştırma)
             S.update(d)
@@ -131,7 +137,7 @@ def ac(s, u, c, neden, ters=0, H=None, tek=None, stop=None, adim=None, saat=None
         H["nakit"] -= MJ + MJ * LEV * ucret
         H["acik"][s] = {"u": u, "giris": g, "stop": st, "stop0": st, "tik": 0, "tik_t": 0, "tikler": [],
                         "adet": MJ * LEV / g, "t": int(time.time()), "neden": neden, "ters": ters, "tek": tek, "adim": ad_, "saat": saat or MAX_SAAT}
-    log(f"{'🟢 LONG' if u == 1 else '🔴 SHORT'} {ad(s)} @ {g:.6g} · {neden} · stop {st:.6g} · " + (f"hedef {g * (1 + u * tek):.6g}" if tek else f"TP1 {g * (1 + u * ad_):.6g}"), H)
+    log(f"{'🟢 LONG' if u == 1 else '🔴 SHORT'} {ad(s)} @ {g:.6g} · {neden} · stop {st:.6g} · " + (f"hedef {g * (1 + u * tek):.6g}" if tek else "TP yok" if ad_ >= 1 else f"TP1 {g * (1 + u * ad_):.6g}"), H)
 
 def kapat(s, cik, neden, H=None):
     H = S if H is None else H
@@ -277,19 +283,19 @@ def tara(tk):
                 if len(BNF["acik"]) < MAXA and sum(1 for x in BNF["acik"].values() if x["u"] == u) < YON_MAX and BNF["nakit"] >= MJ * 1.1:
                     ac(s, u, C[-1], f"25 gün ort. {sp * 100:+.0f}% {'altında → toparlanma' if u == 1 else 'üstünde → geri dönüş'}", H=BNF, tek=BNF_TP)
                 else: log(f"✖️ {ad(s)} BNF sinyali ({sp * 100:+.0f}%) ama sınır dolu", BNF)
-        if s in S["acik"] or s in SEN["acik"] or s in BNF["acik"] or s in PS["acik"] or t2: D["mum"][s] = {"t": time.time(), "m": m[-40:]}
+        if s in S["acik"] or s in SEN["acik"] or s in BNF["acik"] or s in PS["acik"] or s in ZS["acik"] or t2: D["mum"][s] = {"t": time.time(), "m": m[-40:]}
     izle.sort(key=lambda x: (not x["tam"], -abs(x["g2"])))
     bz.sort(key=lambda x: -abs(x["sp"])); D["bnf_izle"] = bz[:25]
     D["izle"] = izle[:15]; D["tarama_t"] = int(time.time()); kaydet()
 
 def grafik_guncelle():
-    ist = [s for s in set(S["acik"]) | set(SEN["acik"]) | set(BNF["acik"]) | set(PS["acik"]) if time.time() - D["mum"].get(s, {}).get("t", 0) > 50]
+    ist = [s for s in set(S["acik"]) | set(SEN["acik"]) | set(BNF["acik"]) | set(PS["acik"]) | set(ZS["acik"]) if time.time() - D["mum"].get(s, {}).get("t", 0) > 50]
     if ist:
         with ThreadPoolExecutor(8) as ex:
             for s, m in zip(ist, ex.map(lambda s: mumlar(s, "15m", 40), ist)):
                 if m: D["mum"][s] = {"t": time.time(), "m": m}
     for s in list(D["mum"]):
-        if s not in S["acik"] and s not in SEN["acik"] and s not in BNF["acik"] and s not in PS["acik"] and time.time() - D["mum"][s]["t"] > 1800: D["mum"].pop(s, None)
+        if s not in S["acik"] and s not in SEN["acik"] and s not in BNF["acik"] and s not in PS["acik"] and s not in ZS["acik"] and time.time() - D["mum"][s]["t"] > 1800: D["mum"].pop(s, None)
 
 def dongu():
     yukle(); log(f"🎯 Üçlü Onay {V} başladı · kağıt"); son_g = 0
@@ -298,7 +304,7 @@ def dongu():
             tk = get("tickers")
             if tk:
                 D["fiyat"] = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}
-                yonet(S, ters_ac=True, kontrol=False); yonet(SEN, ters_ac=False, kontrol=False, sinir=False); yonet(BNF, ters_ac=False); yonet(PS, ters_ac=False)
+                yonet(S, ters_ac=True, kontrol=False); yonet(SEN, ters_ac=False, kontrol=False, sinir=False); yonet(BNF, ters_ac=False); yonet(PS, ters_ac=False); yonet(ZS, ters_ac=False)
                 b = int((time.time() - 6) // 900)
                 if b != S.get("bar"):
                     S["bar"] = b
@@ -315,7 +321,7 @@ def hesap_veri(H):
         c = D["fiyat"].get(s) or q["giris"]; u = q["u"]
         p = q["adet"] * u * (c - q["giris"]) - q["adet"] * c * TAKER - MJ * LEV * TAKER; acik_pnl += p + MJ * LEV * TAKER
         P.append({"s": ad(s), "yon": "long" if u == 1 else "short", "giris": q["giris"], "c": c, "stop": q["stop"], "stop0": q["stop0"],
-                  "tp": [q["giris"] * (1 + u * q["tek"])] if q.get("tek") else [tp_fiyat(q, k) for k in range(max(5, q["tik"] + 2))], "tek": bool(q.get("tek")), "tik": q["tik"], "tik_t": q["tik_t"], "t": q["t"], "neden": q["neden"],
+                  "tp": [q["giris"] * (1 + u * q["tek"])] if q.get("tek") else [] if q.get("adim", 0) >= 1 else [tp_fiyat(q, k) for k in range(max(5, q["tik"] + 2))], "tek": bool(q.get("tek")), "tik": q["tik"], "tik_t": q["tik_t"], "t": q["t"], "neden": q["neden"],
                   "pnl": round(p, 3), "roe": round(p / MJ * 100, 1), "kilit": round(q["adet"] * u * (q["stop"] - q["giris"]), 3),
                   "mum": D["mum"].get(s, {}).get("m", []), "tikler": q.get("tikler", [])})
     P.sort(key=lambda p: -p["pnl"])
@@ -331,7 +337,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), ps=hesap_veri(PS), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -366,6 +372,27 @@ class Panel(BaseHTTPRequestHandler):
 
     def log_message(self, *a): pass
 
+def zayif_dongu():                                                      # U8.0 📉: her gün UTC 00:00'dan sonra son 7 günün en zayıf 3 coinini SHORT'la
+    while True:
+        try:
+            gun = time.strftime("%Y-%m-%d", time.gmtime())
+            if ZS.get("gun") != gun and time.gmtime().tm_hour == 0 and time.gmtime().tm_min < 30:
+                tk = get("tickers") or []; kr = kripto_listesi()
+                ss = [x["symbol"] for x in tk if x["symbol"] in kr and ad(x["symbol"]) not in ESKI and float(x.get("usdtVolume") or 0) >= ZS_HAC]
+                def r7(s):
+                    m = mumlar(s, "1D", 9)
+                    if not m or len(m) < 9: return None
+                    return (s, m[-2][4] / m[-9][4] - 1, m[-1][4])
+                with ThreadPoolExecutor(6) as ex: R = sorted([x for x in ex.map(r7, ss) if x], key=lambda x: x[1])
+                ZS["gun"] = gun; ZS["liste"] = [[ad(s), round(g * 100, 1)] for s, g, c in R[:10]]
+                for s, g, c in R[:ZS_N]:
+                    if s in ZS["acik"]: log(f"↻ {ad(s)} zaten açık (7 günde {g * 100:+.0f}%)", ZS); continue
+                    if ZS["nakit"] < MJ * 1.1: log(f"✖️ {ad(s)} nakit yetmedi", ZS); continue
+                    ac(s, -1, D["fiyat"].get(s) or c, f"son 7 günün en zayıflarından ({g * 100:+.0f}%) · 48 sa tut", H=ZS, adim=9.0, saat=ZS_SAAT)
+                kaydet()
+        except Exception as e: print("zayıf hata", e, flush=True); traceback.print_exc()
+        time.sleep(60)
+
 def genislik_dongu():                                                   # U5.2: piyasa genişliği — 7 günlük ortalamasının üstündeki altcoin oranı, saatte bir
     while True:
         try:
@@ -382,5 +409,6 @@ def genislik_dongu():                                                   # U5.2: 
 if __name__ == "__main__":
     threading.Thread(target=dongu, daemon=True).start()
     threading.Thread(target=genislik_dongu, daemon=True).start()
+    threading.Thread(target=zayif_dongu, daemon=True).start()             # U8.0
     gercek.basla(PS, KLASOR)                                            # U7.0
     ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "8080"))), Panel).serve_forever()
