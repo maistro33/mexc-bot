@@ -1,4 +1,5 @@
-# 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.0 (02.12)
+# 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G1.1: yeni açılış DURDURULDU — 5x izole kaldıraçta tasfiye fiyatı (girişin ~%19 üstü) uzak stoptan önce geliyor (STRK, BTW tam marjin kaybı).
 # Sadık 02.12'de açıkça onayladı: "şimdi küçük başla", işlem başı 3 USDT marjin, 5x izole, aynı anda en çok 3 gerçek işlem.
 # Kural kağıttaki Pompa Sonu ile birebir aynı: kağıt bot short açınca gerçekte de piyasa emriyle short açılır;
 # kağıttaki stop (tepe+%1, TP merdiveninde kilitlenen stop) borsaya da konur/taşınır; kağıt işlem kapanınca gerçek de kapanır.
@@ -7,7 +8,8 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G1.0 (02.12)"
+GV = "G1.1 (04.12)"
+DURDUR = True   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 3.0, 5, 3, -15.0
 KIL = threading.RLock()
 G = {"islem": {}, "gecmis": [], "log": [], "zarar": 0.0, "kullanilan": {}}    # kullanilan: kağıt işlemin açılış zamanı → aynı işlem iki kez açılmasın
@@ -162,7 +164,7 @@ def senkron(PS):
                 plan_iptal(x, cs_(s), q.get("sid")); q["sid"], q["stop"] = yeni_id, fy
                 log(f"🔒 {ad(s)} gerçek stop → {fy:g}"); kaydet()
             else: log(f"⚠️ {ad(s)} gerçek stop taşınamadı ({fy}) — eski stop yerinde")
-    if G["zarar"] <= ZARAR_SINIR: return                       # 2) yeni açılışlar (güvenlik sınırı)
+    if G["zarar"] <= ZARAR_SINIR or DURDUR: return            # 2) yeni açılışlar (güvenlik sınırı · G1.1 durdurma)
     for s, kq in list(PS["acik"].items()):
         if s in G["islem"] or kq.get("u") != -1 or str(kq["t"]) in G["kullanilan"] or len(G["islem"]) >= MAXG: continue
         if time.time() - kq["t"] > 120: G["kullanilan"][str(kq["t"])] = 1; continue          # sadece yeni açılanlar (eski kağıt işlemler gerçeğe taşınmaz)
@@ -186,7 +188,7 @@ def basla(PS, klasor):
 
 def veri():
     with KIL:
-        return {"v": GV, "hazir": hazir(), "sifre": sifre_var(), "hata": X["hata"], "bakiye": X["bakiye"], "zarar": round(G["zarar"], 3), "sinir": ZARAR_SINIR,
+        return {"v": GV, "hazir": hazir(), "sifre": sifre_var(), "hata": X["hata"], "bakiye": X["bakiye"], "zarar": round(G["zarar"], 3), "sinir": ZARAR_SINIR, "dur": DURDUR,
                 "mj": MJ, "lev": LEV, "maxg": MAXG,
                 "P": [{"s": ad(s), "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "t": q["t"], **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
                 "son": G["gecmis"][-20:][::-1], "log": G["log"][-20:][::-1]}
