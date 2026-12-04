@@ -1,4 +1,6 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G2.2: HATA DÜZELTME (Sadık 05.12 00:47 "4 işlem açmış, borsada 1"): aynı taramada aynı saniyede açılan kağıt işlemler aynı
+#       'kullanilan' anahtarını (sadece zaman) paylaşıyordu → ilki açılınca diğerleri atlanıyordu. Anahtar artık coin+zaman.
 # G2.1: Sadık 04.12 19:41 "sen karar ver" → 2. kopya: 🎈 Pompa Sonu SHORT, 3 USDT × 2x izole (tasfiye ~%45), borsa stopu en çok %30, en çok 2 işlem; dosya gercek_ps.json.
 # G2.0: Sadık 04.12 — gerçek ikiz artık 🟢 DİPTEN LONG (long+short destekli), 2 USDT marjin, 3x izole, en çok 4 işlem; zarar sayacı sıfırlandı.
 # G1.2: Sadık 04.12 onayı — 3x izole, 3 USDT marjin (pozisyon 9 $); borsa stopu = kağıt stop ama en fazla girişin %28 üstü (tasfiye ~%31'den önce). Açılış yeniden AÇIK.
@@ -11,7 +13,7 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G2.1 (04.12)"
+GV = "G2.2 (05.12)"
 BOT, DOSYA_AD, BOT_AD = "DL", "gercek.json", "🟢 Dipten Long"     # G2.1: aynı modülün 2. kopyası 🎈 Pompa Sonu için (main.py ayarlar)
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
@@ -177,9 +179,10 @@ def senkron(PS):
             else: log(f"⚠️ {ad(s)} gerçek stop taşınamadı ({fy}) — eski stop yerinde")
     if G["zarar"] <= ZARAR_SINIR or DURDUR: return            # 2) yeni açılışlar (güvenlik sınırı · G1.1 durdurma)
     for s, kq in list(PS["acik"].items()):
-        if s in G["islem"] or str(kq["t"]) in G["kullanilan"] or len(G["islem"]) >= MAXG: continue
-        if time.time() - kq["t"] > 120: G["kullanilan"][str(kq["t"])] = 1; continue          # sadece yeni açılanlar (eski kağıt işlemler gerçeğe taşınmaz)
-        G["kullanilan"][str(kq["t"])] = 1
+        ak = f"{s}:{kq['t']}"                                            # G2.2: coin+zaman (aynı saniyede birden çok işlem olabilir)
+        if s in G["islem"] or ak in G["kullanilan"] or len(G["islem"]) >= MAXG: continue
+        if time.time() - kq["t"] > 120: G["kullanilan"][ak] = 1; continue          # sadece yeni açılanlar (eski kağıt işlemler gerçeğe taşınmaz)
+        G["kullanilan"][ak] = 1
         try: ac(s, kq)
         except Exception as e: log(f"✖️ {ad(s)} gerçek açılamadı — {str(e)[:120]}")
 
