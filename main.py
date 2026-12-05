@@ -1,4 +1,8 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U11.0: Sadık 05.12 01:03 "gerçek sadece Hızlı olsun, aynı özelliklerle, hiçbir şey değiştirmeden": 💵 GERÇEK artık ⚡ HIZLI DİP'in ikizi
+#       (3. gercek.py kopyası ghz, gercek_hz.json): kağıtla aynı 3 USDT × 5x izole, stop kağıtla aynı (dip altı %2,5–4; 5x tasfiye ~%19 uzakta),
+#       en çok 3 işlem (bakiye ~12 $ — kağıttaki 10'a yetmez). Dipten Long ve Pompa Sonu gerçekte YENİ işlem açmaz (DURDUR); açık olan AKE
+#       kendi stopuyla/kağıtla kapanana kadar yönetilir. Her iki bot kağıtta devam eder.
 # U10.3: Sadık 05.12 00:05 "çok erken stop oluyor": U10.2 sonrası 6 işlemin 6'sı sabit %2 stopla 3-10 dk'da kapandı (5 dk gürültüsü).
 #       ⚡ stop artık DİBİN %0,5 altına (yapı stopu), en az %2,5 en çok %4; giriş için 2. yeşil mum da şart (dönüş teyidi).
 # U10.2: Sadık 04.12 21:52 "TP1 çok yakın, en az +0,10 ile kapansın": ⚡ TP adımı %0,7 → %1,5; TP1 gelince stop başa baş değil,
@@ -75,8 +79,13 @@ _sp = importlib.util.spec_from_file_location("gercek_ps", os.path.join(os.path.d
 gps = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(gps)
 gps.BOT, gps.DOSYA_AD, gps.BOT_AD = "PS", "gercek_ps.json", "🎈 Pompa Sonu"
 gps.MJ, gps.LEV, gps.MAXG, gps.STOP_MAX = 3.0, 2, 2, 0.30                # 2x izole tasfiye ~%45 → stop en çok %30
+gps.DURDUR = True; gercek.DURDUR = True                                 # U11.0: gerçekte sadece ⚡ Hızlı yeni işlem açar
+_sh = importlib.util.spec_from_file_location("gercek_hz", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
+ghz = importlib.util.module_from_spec(_sh); _sh.loader.exec_module(ghz)   # U11.0: ⚡ Hızlı Dip gerçek ikizi
+ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
+ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U10.3 (05.12 00:20)"
+V = "U11.0 (05.12 01:15)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -385,7 +394,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -407,7 +416,8 @@ class Panel(BaseHTTPRequestHandler):
             if self.path.split("?")[0].rstrip("/") != "/api/kapat": raise ValueError("yok")
             ok, m = gercek.sifre_dogru(j.get("sifre"))
             s_ = str(j.get("s", ""))[:20]
-            if ok: ok, m = (gps if (s_.upper() + "USDT") in gps.G["islem"] else gercek).kapat(s_)
+            sm = s_.upper() + "USDT"
+            if ok: ok, m = (ghz if sm in ghz.G["islem"] else gps if sm in gps.G["islem"] else gercek).kapat(s_)
         except Exception as e: ok, m = False, "Hata: " + str(e)[:80]
         b = json.dumps({"ok": ok, "m": m}, ensure_ascii=False).encode()
         self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(b)
@@ -490,6 +500,7 @@ if __name__ == "__main__":
     threading.Thread(target=dongu, daemon=True).start()
     threading.Thread(target=genislik_dongu, daemon=True).start()
     threading.Thread(target=hizli_dongu, daemon=True).start()           # U10.1 ⚡        # U9.1: Pompa Sonu filtresi
+    ghz.basla(HZ, KLASOR)                                               # U11.0: 💵 ⚡ Hızlı Dip gerçek (3 USDT × 5x, en çok 3)
     gps.basla(PS, KLASOR)                                               # U9.1: 🎈 Pompa Sonu gerçek (3 USDT × 2x)
     gercek.basla(DL, KLASOR)                                            # U9.0: gerçek ikiz artık Dipten Long                                            # U7.0
     ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "8080"))), Panel).serve_forever()
