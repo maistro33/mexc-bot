@@ -37,7 +37,7 @@ async function yenile(){try{
 const d=await(await fetch('api',{cache:'no-store'})).json();
 const M=['gercek_hl','gercek_ps','gercek_hz','gercek'].map(k=>d[k]).filter(Boolean);
 const A=M[0]||{};
-$('bak').textContent=A.bakiye!=null?f(A.bakiye,2):'–';
+const BK=M.map(g=>g.bakiye).find(v=>v!=null);$('bak').textContent=BK!=null?f(BK,2):'okunuyor…';
 const P=[].concat(...M.map(g=>(g.P||[]).map(x=>Object.assign({bot:g.bot,lev:g.lev,mj:g.mj},x))));
 const KP={};(d.hl&&d.hl.P||[]).forEach(q=>KP[q.s]=q);
 const acp=P.reduce((a,x)=>a+(x.pnl||0),0);
