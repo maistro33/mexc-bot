@@ -1,6 +1,6 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gerçek Hesap</title>
 <style>
-/* U13.0 (05.12): Sadık "kağıdı kaldır, gerçek kalsın" — sadece gerçek Bitget hesabı */
+/* U13.1 (05.12): açık işlemlerde TP merdiveni (✓ geçenler, sarı sıradaki) · U13.0 (05.12): Sadık "kağıdı kaldır, gerçek kalsın" — sadece gerçek Bitget hesabı */
 :root{--bg:#0a0b0f;--k1:#12141b;--c:#232735;--y:#eef1f7;--s:#7d8597;--g:#00c087;--r:#f6465d;--sari:#f0b90b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--y);font:14px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif}
 .w{max-width:440px;margin:auto;padding:14px 16px 40px}
@@ -18,6 +18,7 @@ button{background:#f6465d22;color:var(--r);border:1px solid #f6465d55;border-rad
 .bos{color:var(--s);font-size:13px;padding:14px;text-align:center;background:var(--k1);border:1px dashed var(--c);border-radius:14px}
 .log{font-size:12px;color:var(--s);background:var(--k1);border:1px solid var(--c);border-radius:14px;padding:10px 12px;line-height:1.6}
 .u{background:#f6465d22;border:1px solid #f6465d55;color:#ffb3bd;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px;display:none}
+.tp{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tp i{font-style:normal;font-size:11px;font-weight:700;padding:3px 6px;border-radius:6px;background:#ffffff0d;color:var(--s)}.tp i.ok{background:#00c08726;color:var(--g)}.tp i.sn{border:1px solid #f0b90b77;color:var(--sari)}
 .kural{font-size:12px;color:var(--s);line-height:1.6;margin-top:18px}
 </style></head><body><div class="w">
 <div class="ust"><div class="logo">💵 Gerçek <span>Hesap</span></div><div class="durum" id="dur">bağlanıyor…</div></div>
@@ -38,6 +39,7 @@ const M=['gercek_hl','gercek_ps','gercek_hz','gercek'].map(k=>d[k]).filter(Boole
 const A=M[0]||{};
 $('bak').textContent=A.bakiye!=null?f(A.bakiye,2):'–';
 const P=[].concat(...M.map(g=>(g.P||[]).map(x=>Object.assign({bot:g.bot,lev:g.lev,mj:g.mj},x))));
+const KP={};(d.hl&&d.hl.P||[]).forEach(q=>KP[q.s]=q);
 const acp=P.reduce((a,x)=>a+(x.pnl||0),0);
 const K=[].concat(...M.map(g=>(g.son||[]).map(x=>Object.assign({bot:g.bot},x)))).sort((a,b)=>b.tk-a.tk);
 const tz=K.reduce((a,x)=>a+(x.pnl||0),0);
@@ -50,6 +52,7 @@ $('acn').textContent=P.length+' / '+(A.maxg||'–');
 $('poz').innerHTML=P.map(x=>{const tp1=x.giris*(x.yon=='LONG'?1.05:0.95),st=x.stop?`stop ${fy(x.stop)} (${sg((x.stop/x.giris-1)*100,1)}%)`:'<b class="eks">STOP YOK!</b>';
 return `<div class="kart"><div class="sat"><div><b>${x.s}</b> <span class="${x.yon=='LONG'?'art':'eks'}">${x.yon}</span> · ${x.mj} $ × ${x.lev}x</div><div class="pnl ${(x.pnl||0)>=0?'art':'eks'}">${x.pnl!=null?sg(x.pnl,3)+' $':'–'}</div></div>
 <div class="k">giriş ${fy(x.giris)} → şimdi ${x.fiyat?fy(x.fiyat):'–'} · ${st} · ${sure(x.t)}</div>
+${(()=>{const q=KP[x.s];if(!q||!q.tp)return '';const n=q.tik||0;return `<div class="tp">`+q.tp.map((v,i)=>`<i class="${i<n?'ok':i==n?'sn':''}">TP${i+1} ${fy(v)}${i<n?' ✓':''}</i>`).join('')+`</div>`+(n?`<div class="k art">🔒 TP${n} geçti — stop kâra çekildi</div>`:'')})()}
 <div class="sat k"><span>${x.bot}</span><button onclick="gkapat('${x.s}')">✋ Kapat</button></div></div>`}).join('')||'<div class="bos">Açık gerçek işlem yok</div>';
 $('bek').innerHTML=(d.hl_bek||[]).map(x=>`<div class="kart"><div class="sat"><b>${x.s}</b><span>limit ${fy(x.lim)}</span></div><div class="k">şimdi ${x.c?fy(x.c):'–'} · ${Math.max(0,Math.round(x.kalan/60))} dk kaldı</div></div>`).join('')||'<div class="bos">Bekleyen emir yok</div>';
 $('kap').innerHTML=K.slice(0,30).map(x=>`<div class="kart"><div class="sat"><b>${x.s}</b><b class="${(x.pnl||0)>=0?'art':'eks'}">${x.pnl!=null?sg(x.pnl,3)+' $':'?'}</b></div><div class="k">${sa(x.tk)} · ${x.neden} · ${x.bot}</div></div>`).join('')||'<div class="bos">Henüz kapanan yok</div>';

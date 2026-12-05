@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U13.1: Sadık 05.12 21:58 "TP'leri de göstersin eskisi gibi": gerçek panelde her açık işlemin TP merdiveni (geçenler ✓).
 # U13.0: Sadık 05.12 21:45 "kağıdı kaldır, gerçek kalsın, karıştırıyorum": panel artık SADECE gerçek hesabı gösterir (eski panel arsiv/panel_U12.1.html).
 #       Sadece-kağıt botlar durdu: Dipten Long, Hızlı, Pompa Sonu yeni sinyal üretmez (açık kağıt işlemleri kapanana kadar yönetilir).
 #       🎲 Sürekli Long'un kağıt motoru arka planda kalır (gerçek işlemleri o yönetiyor) ama panelde görünmez.
@@ -102,7 +103,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U13.0 (05.12 22:00)"
+V = "U13.1 (05.12 22:10)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
