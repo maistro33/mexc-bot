@@ -1,4 +1,7 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U13.0: Sadık 05.12 21:45 "kağıdı kaldır, gerçek kalsın, karıştırıyorum": panel artık SADECE gerçek hesabı gösterir (eski panel arsiv/panel_U12.1.html).
+#       Sadece-kağıt botlar durdu: Dipten Long, Hızlı, Pompa Sonu yeni sinyal üretmez (açık kağıt işlemleri kapanana kadar yönetilir).
+#       🎲 Sürekli Long'un kağıt motoru arka planda kalır (gerçek işlemleri o yönetiyor) ama panelde görünmez.
 # U12.1: Sadık 05.12 19:09 "en iyi yerden girsin, limit emirle": 🎲 artık anlık değil, fiyatın %1 altına LİMİT emir koyar (30 dk geçerli);
 #       fiyat oraya inince girer (gerçekte o an piyasa emriyle — fiyat limit seviyesinde). Dolmazsa iptal edip başka coine yeni emir.
 # U12.0: Sadık 05.12 19:08 "tamam yap dediğim gibi": 🎲 SÜREKLİ LONG — boş yer oldukça hacimli altcoinlerden rastgele LONG, en çok 4;
@@ -99,7 +102,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U12.1 (05.12 19:40)"
+V = "U13.0 (05.12 22:00)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -126,7 +129,7 @@ HZ = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(
 HZ_DUS, HZ_HAC, HZ_SL, HZ_TP, HZ_SAAT, HZ_MAX, HZ_BEKLE = 0.05, 2.0, 0.04, 0.015, 1, 10, 900   # U10.1: 5 dk mum
 DL_HAC = 5.0                                                            # U9.2: kapitülasyon hacmi (24 sa ort. katı)
 DL_DUS, DL_SL, DL_TP, DL_SAAT, DL_MAX, DL_BEKLE = 0.15, 0.05, 0.02, 6, 4, 7200   # 24 sa'te %25+ düşmüş · stop %5 · TP %2 merdiven · 6 sa · en çok 4 · coin başı 2 sa bekleme
-ESKI_BOTLAR = False; PS_AKTIF = True                                       # U9.1: Pompa Sonu geri
+ESKI_BOTLAR = False; PS_AKTIF = False; DL_AKTIF = False   # U13.0: sadece gerçek (🎲) çalışır                                       # U9.1: Pompa Sonu geri
                                                     # U9.0: Sadık 04.12 — eski botların hepsi kaldırıldı (Üçlü, Senin, BNF, Pompa, Zayıf)
 ZS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}, "gun": ""}   # U8.0: 📉 Zayıf Short
 ZS_N, ZS_SAAT, ZS_HAC = 3, 48, 3e6                                      # her gün en zayıf 3 coin (7 günlük getiri) · 48 sa tut · 24s hacim ≥ 3M
@@ -322,7 +325,7 @@ def tara(tk):
         d24 = C[-1] / C[-97] - 1; yenidip = min(L_[-4:]) <= min(L_[-99:-4]); don = C[-1] > O[-1] and C[-1] > H_[-2]
         V_ = [x[5] for x in m[-96:]]; hacx = max(V_[-4:]) / (sum(V_) / len(V_)) if sum(V_) > 0 else 0   # U9.2: kapitülasyon hacmi
         if d24 <= -0.15: dlz.append({"s": ad(s), "c": C[-1], "d24": round(d24 * 100, 1), "dip": yenidip, "don": don, "hx": round(hacx, 1), "uygun": d24 <= -DL_DUS and yenidip and hacx >= DL_HAC, "spark": C[-96::4]})
-        if d24 <= -DL_DUS and yenidip and don and hacx >= DL_HAC and s not in DL["acik"] and s not in PS["acik"] and s not in PS["bek"] and time.time() - DL["son_kapanis"].get(s, 0) >= DL_BEKLE:
+        if DL_AKTIF and d24 <= -DL_DUS and yenidip and don and hacx >= DL_HAC and s not in DL["acik"] and s not in PS["acik"] and s not in PS["bek"] and time.time() - DL["son_kapanis"].get(s, 0) >= DL_BEKLE:
             if len(DL["acik"]) < DL_MAX and DL["nakit"] >= MJ * 1.1:
                 ac(s, 1, D["fiyat"].get(s) or C[-1], f"24 sa'te {d24 * 100:+.0f}% · hacim {hacx:.1f}x · yeni dip sonrası ilk dönüş mumu", H=DL, stop=(D["fiyat"].get(s) or C[-1]) * (1 - DL_SL), adim=DL_TP, saat=DL_SAAT)
                 DL["acik"][s]["be"] = 1
@@ -543,7 +546,7 @@ if __name__ == "__main__":
     threading.Thread(target=dongu, daemon=True).start()
     threading.Thread(target=genislik_dongu, daemon=True).start()
     threading.Thread(target=hl_dongu, daemon=True).start()              # U12.0 🎲
-    threading.Thread(target=hizli_dongu, daemon=True).start()           # U10.1 ⚡        # U9.1: Pompa Sonu filtresi
+    # threading.Thread(target=hizli_dongu, daemon=True).start()  # U13.0: ⚡ kapalı          # U10.1 ⚡        # U9.1: Pompa Sonu filtresi
     ghl.basla(HL, KLASOR)                                               # U12.0: 💵 🎲 Sürekli Long gerçek (1 USDT × 10x, −3 $'da durur)
     ghz.basla(HZ, KLASOR)                                               # U11.0: 💵 ⚡ Hızlı Dip gerçek (3 USDT × 5x, en çok 3)
     gps.basla(PS, KLASOR)                                               # U9.1: 🎈 Pompa Sonu gerçek (3 USDT × 2x)
