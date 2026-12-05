@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U11.1: Sadık 05.12 11:13 "tamam yapalım": lab (200 coin, 30 gün 5 dk, canlı kurallarla) ⚡ Hızlı ~1000 işlem −66 $, 3/3 dönem eksi, 7 ayarın hepsi eksi;
+#       gerçek Hızlı 5 işlem −0,86 $ → 💵 gerçek Hızlı DURDURULDU (kağıtta devam), gerçek para 🎈 POMPA SONU'na döndü (3 USDT × 2x, stop ≤%30, en çok 2).
 # U11.0: Sadık 05.12 01:03 "gerçek sadece Hızlı olsun, aynı özelliklerle, hiçbir şey değiştirmeden": 💵 GERÇEK artık ⚡ HIZLI DİP'in ikizi
 #       (3. gercek.py kopyası ghz, gercek_hz.json): kağıtla aynı 3 USDT × 5x izole, stop kağıtla aynı (dip altı %2,5–4; 5x tasfiye ~%19 uzakta),
 #       en çok 3 işlem (bakiye ~12 $ — kağıttaki 10'a yetmez). Dipten Long ve Pompa Sonu gerçekte YENİ işlem açmaz (DURDUR); açık olan AKE
@@ -79,13 +81,14 @@ _sp = importlib.util.spec_from_file_location("gercek_ps", os.path.join(os.path.d
 gps = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(gps)
 gps.BOT, gps.DOSYA_AD, gps.BOT_AD = "PS", "gercek_ps.json", "🎈 Pompa Sonu"
 gps.MJ, gps.LEV, gps.MAXG, gps.STOP_MAX = 3.0, 2, 2, 0.30                # 2x izole tasfiye ~%45 → stop en çok %30
-gps.DURDUR = True; gercek.DURDUR = True                                 # U11.0: gerçekte sadece ⚡ Hızlı yeni işlem açar
+gps.DURDUR = False; gercek.DURDUR = True   # U11.1: gerçekte sadece 🎈 Pompa Sonu yeni işlem açar                                # U11.0: gerçekte sadece ⚡ Hızlı yeni işlem açar
 _sh = importlib.util.spec_from_file_location("gercek_hz", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
 ghz = importlib.util.module_from_spec(_sh); _sh.loader.exec_module(ghz)   # U11.0: ⚡ Hızlı Dip gerçek ikizi
 ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
-ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
+ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
+                # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U11.0 (05.12 01:15)"
+V = "U11.1 (05.12 11:20)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
