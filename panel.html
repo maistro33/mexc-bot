@@ -51,7 +51,7 @@ const H=M.map(g=>g.hata).filter(Boolean);$('hata').style.display=H.length?'block
 $('acn').textContent=P.length+' / '+(A.maxg||'–');
 $('poz').innerHTML=P.map(x=>{const tp1=x.giris*(x.yon=='LONG'?1.05:0.95),st=x.stop?`stop ${fy(x.stop)} (${sg((x.stop/x.giris-1)*100,1)}%)`:'<b class="eks">STOP YOK!</b>';
 return `<div class="kart"><div class="sat"><div><b>${x.s}</b> <span class="${x.yon=='LONG'?'art':'eks'}">${x.yon}</span> · ${x.mj} $ × ${x.lev}x</div><div class="pnl ${(x.pnl||0)>=0?'art':'eks'}">${x.pnl!=null?sg(x.pnl,3)+' $':'–'}</div></div>
-<div class="k">giriş ${fy(x.giris)} → şimdi ${x.fiyat?fy(x.fiyat):'–'} · ${st} · ${sure(x.t)}</div>
+<div class="k">${x.borsa===undefined?'':x.borsa&&x.borsa.length?'<span class="art">✅ Borsada '+x.borsa.map(o=>(o.tur=='pos_loss'||o.tur=='loss_plan'?'SL':o.tur=='pos_profit'||o.tur=='profit_plan'?'TP':o.tur)+' '+fy(o.fiyat)).join(' · ')+'</span>':'<b class="eks">⚠️ Borsada SL emri görünmüyor</b>'}</div><div class="k">giriş ${fy(x.giris)} → şimdi ${x.fiyat?fy(x.fiyat):'–'} · ${st} · ${sure(x.t)}</div>
 ${(()=>{const q=KP[x.s];if(!q||!q.tp)return '';const n=q.tik||0;return `<div class="tp">`+q.tp.map((v,i)=>`<i class="${i<n?'ok':i==n?'sn':''}">TP${i+1} ${fy(v)}${i<n?' ✓':''}</i>`).join('')+`</div>`+(n?`<div class="k art">🔒 TP${n} geçti — stop kâra çekildi</div>`:'')})()}
 <div class="sat k"><span>${x.bot}</span><button onclick="gkapat('${x.s}')">✋ Kapat</button></div></div>`}).join('')||'<div class="bos">Açık gerçek işlem yok</div>';
 $('bek').innerHTML=(d.hl_bek||[]).map(x=>`<div class="kart"><div class="sat"><b>${x.s}</b><span>limit ${fy(x.lim)}</span></div><div class="k">şimdi ${x.c?fy(x.c):'–'} · ${Math.max(0,Math.round(x.kalan/60))} dk kaldı</div></div>`).join('')||'<div class="bos">Bekleyen emir yok</div>';

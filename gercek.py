@@ -1,4 +1,6 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G2.3: Sadık 06.12 01:18 "borsada SL/TP göremiyorum": borsadaki bekleyen TP/SL emirleri dakikada bir okunur (X['borsa_sl']) ve panelde
+#       her işlemin yanında gösterilir — stop gerçekten borsada mı, doğrulanabilsin.
 # G2.2: HATA DÜZELTME (Sadık 05.12 00:47 "4 işlem açmış, borsada 1"): aynı taramada aynı saniyede açılan kağıt işlemler aynı
 #       'kullanilan' anahtarını (sadece zaman) paylaşıyordu → ilki açılınca diğerleri atlanıyordu. Anahtar artık coin+zaman.
 # G2.1: Sadık 04.12 19:41 "sen karar ver" → 2. kopya: 🎈 Pompa Sonu SHORT, 3 USDT × 2x izole (tasfiye ~%45), borsa stopu en çok %30, en çok 2 işlem; dosya gercek_ps.json.
@@ -13,7 +15,7 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G2.2 (05.12)"
+GV = "G2.3 (06.12)"
 BOT, DOSYA_AD, BOT_AD = "DL", "gercek.json", "🟢 Dipten Long"     # G2.1: aynı modülün 2. kopyası 🎈 Pompa Sonu için (main.py ayarlar)
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
@@ -158,10 +160,21 @@ def kapat(s, neden="✋ elle kapatıldı"):
     except Exception as e: q["kapaniyor"] = 0; return False, f"Kapatılamadı: {str(e)[:120]} — Bitget'ten elle kapat!"
     time.sleep(1.5); kapandi(s, neden); return True, "Kapatıldı."
 
+def borsa_sl_oku(x):                                                    # G2.3: borsadaki bekleyen TP/SL emirleri
+    if time.time() - X.get("bsl_t", 0) < 60: return
+    X["bsl_t"] = time.time(); d = {}
+    try:
+        r = x.private_mix_get_v2_mix_order_orders_plan_pending({"productType": "USDT-FUTURES", "planType": "profit_loss"})
+        for o in ((r.get("data") or {}).get("entrustedList") or []):
+            d.setdefault(o.get("symbol"), []).append({"tur": o.get("planType"), "fiyat": float(o.get("triggerPrice") or 0), "yon": o.get("holdSide") or o.get("posSide")})
+        X["borsa_sl"] = d; X["bsl_hata"] = None
+    except Exception as e: X["bsl_hata"] = str(e)[:120]
+
 def senkron(PS):
     """Her ~10 sn: kağıttaki Pompa Sonu ile gerçeği eşitle."""
     x = ex()
     with KIL: acik = dict(G["islem"])
+    if acik: borsa_sl_oku(x)
     for s, q in acik.items():                                  # 1) gerçek açıklar
         try: p = poz(x, cs_(s))
         except Exception as e: X["hata"] = str(e)[:120]; continue
@@ -204,5 +217,5 @@ def veri():
     with KIL:
         return {"v": GV, "bot": BOT_AD, "hazir": hazir(), "sifre": sifre_var(), "hata": X["hata"], "bakiye": X["bakiye"], "zarar": round(G["zarar"], 3), "sinir": ZARAR_SINIR, "dur": DURDUR,
                 "mj": MJ, "lev": LEV, "maxg": MAXG,
-                "P": [{"s": ad(s), "yon": "LONG" if q.get("u", -1) == 1 else "SHORT", "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "t": q["t"], **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
-                "son": G["gecmis"][-20:][::-1], "log": G["log"][-20:][::-1]}
+                "P": [{"s": ad(s), "yon": "LONG" if q.get("u", -1) == 1 else "SHORT", "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "t": q["t"], "borsa": (X.get("borsa_sl") or {}).get(s), **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
+                "bsl_hata": X.get("bsl_hata"), "son": G["gecmis"][-20:][::-1], "log": G["log"][-20:][::-1]}
