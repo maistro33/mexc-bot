@@ -1,4 +1,7 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G2.4: KRİTİK HATA: Bitget pozisyon stopu (pos_loss) tektir — yeni stop konunca eskisinin YERİNE geçip AYNI emir numarasını döndürüyor;
+#       kod sonra 'eski' numarayı iptal edince yeni stop da siliniyordu (WIF/JUP TP1 sonrası borsada stopsuz kaldı). Artık aynı numarayı iptal etmez;
+#       ayrıca dakikada bir borsadaki SL listesi kontrol edilir, stopu görünmeyen pozisyona stop yeniden konur (fiyat stopu geçmişse hemen kapatılır).
 # G2.3: Sadık 06.12 01:18 "borsada SL/TP göremiyorum": borsadaki bekleyen TP/SL emirleri dakikada bir okunur (X['borsa_sl']) ve panelde
 #       her işlemin yanında gösterilir — stop gerçekten borsada mı, doğrulanabilsin.
 # G2.2: HATA DÜZELTME (Sadık 05.12 00:47 "4 işlem açmış, borsada 1"): aynı taramada aynı saniyede açılan kağıt işlemler aynı
@@ -15,7 +18,7 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G2.3 (06.12)"
+GV = "G2.4 (06.12)"
 BOT, DOSYA_AD, BOT_AD = "DL", "gercek.json", "🟢 Dipten Long"     # G2.1: aynı modülün 2. kopyası 🎈 Pompa Sonu için (main.py ayarlar)
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
@@ -182,12 +185,20 @@ def senkron(PS):
         if not p: kapandi(s, "⛔ borsada stop / dışarıdan kapandı"); continue
         kq = PS["acik"].get(s)
         if not kq or kq["t"] != q["kt"]: kapat(s, "🤖 kağıt bot kapattı"); continue
+        bsl = X.get("borsa_sl")                                         # G2.4: borsada stop yoksa onar
+        if bsl is not None and time.time() - X.get("bsl_t", 0) < 50 and time.time() - q["t"] > 60 and not bsl.get(s) and q.get("stop"):
+            u_ = q.get("u", -1); mk = float(p.get("markPrice") or 0)
+            if mk and u_ * (mk - q["stop"]) <= 0: kapat(s, "⛔ stop seviyesi geçilmiş (borsada stop yoktu)"); continue
+            yid, fy_ = plan_koy(x, cs_(s), q["adet"], q["stop"], u_)
+            if yid: q["sid"] = yid; bsl[s] = [{"tur": "pos_loss", "fiyat": fy_, "yon": "onarıldı"}]; log(f"🛠️ {ad(s)} borsada stop yoktu → yeniden kondu {fy_:g}"); kaydet()
+            else: log(f"⚠️ {ad(s)} borsada stop yok ve konamadı: {fy_}")
         u = q.get("u", -1)
         hedef = max(kq["stop"], q["giris"] * (1 - STOP_MAX)) if u == 1 else min(kq["stop"], q["giris"] * (1 + STOP_MAX))
         if q.get("stop") and abs(hedef / q["stop"] - 1) > 0.001 and u * (hedef - q["stop"]) > 0:      # kâr kilidi: stopu kâr yönüne taşı
             yeni_id, fy = plan_koy(x, cs_(s), q["adet"], hedef, u)
             if yeni_id:
-                plan_iptal(x, cs_(s), q.get("sid")); q["sid"], q["stop"] = yeni_id, fy
+                if q.get("sid") and str(q.get("sid")) != str(yeni_id): plan_iptal(x, cs_(s), q.get("sid"))   # G2.4: aynı numara = değiştirilmiş emir, iptal etme!
+                q["sid"], q["stop"] = yeni_id, fy; X["bsl_t"] = 0
                 log(f"🔒 {ad(s)} gerçek stop → {fy:g}"); kaydet()
             else: log(f"⚠️ {ad(s)} gerçek stop taşınamadı ({fy}) — eski stop yerinde")
     if G["zarar"] <= ZARAR_SINIR or DURDUR: return            # 2) yeni açılışlar (güvenlik sınırı · G1.1 durdurma)
