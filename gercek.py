@@ -1,4 +1,6 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G2.5: HATA — elle kapatma ile borsa-kapanış tespiti aynı anda çalışınca işlem İKİ kez kaydediliyordu (07.12 JUP +1,614 iki kez →
+#       zarar sayacı/kapanan toplamı şişti). Kayıt artık kilit içinde tek sefer; açılışta aynı işlemin çift kaydı silinip sayaç düzeltilir.
 # G2.4: KRİTİK HATA: Bitget pozisyon stopu (pos_loss) tektir — yeni stop konunca eskisinin YERİNE geçip AYNI emir numarasını döndürüyor;
 #       kod sonra 'eski' numarayı iptal edince yeni stop da siliniyordu (WIF/JUP TP1 sonrası borsada stopsuz kaldı). Artık aynı numarayı iptal etmez;
 #       ayrıca dakikada bir borsadaki SL listesi kontrol edilir, stopu görünmeyen pozisyona stop yeniden konur (fiyat stopu geçmişse hemen kapatılır).
@@ -18,7 +20,7 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G2.4 (06.12)"
+GV = "G2.5 (07.12)"
 BOT, DOSYA_AD, BOT_AD = "DL", "gercek.json", "🟢 Dipten Long"     # G2.1: aynı modülün 2. kopyası 🎈 Pompa Sonu için (main.py ayarlar)
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
@@ -50,6 +52,14 @@ def yukle(klasor):
     try:
         with open(DOSYA) as f: G.update(json.load(f))
     except Exception: pass
+    gor, temiz = set(), []                                             # G2.5: çift kayıtları temizle, sayacı düzelt
+    for h in G.get("gecmis", []):
+        k = (h.get("s"), h.get("t"), h.get("tk"))
+        if k in gor:
+            if h.get("pnl") is not None: G["zarar"] = G.get("zarar", 0) - h["pnl"]
+            continue
+        gor.add(k); temiz.append(h)
+    G["gecmis"] = temiz
     if G.get("bot") != BOT:                                                # G2.0: yeni bot → zarar sayacı sıfırdan
         G["bot"] = BOT; G["zarar"] = 0.0; G["kullanilan"] = {}; G["log"].append([int(time.time()), f"{BOT_AD} gerçek başladı — sayaç sıfırlandı"])
 
@@ -143,7 +153,7 @@ def kapandi(s, neden):
         if q.get("sid"): plan_iptal(x, cs_(s), q["sid"])
     except Exception: pass
     with KIL:
-        G["islem"].pop(s, None)
+        if G["islem"].pop(s, None) is None: return                     # G2.5: başka iş parçacığı zaten kaydetti
         if pnl is not None: G["zarar"] += pnl
         G["gecmis"].append({"s": ad(s), "giris": q["giris"], "t": q["t"], "tk": int(time.time()), "pnl": round(pnl, 3) if pnl is not None else None, "neden": neden})
         del G["gecmis"][:-100]
