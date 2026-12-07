@@ -3,10 +3,11 @@
 # İki hesap aynı kurallarla çalışır, tek fark: B sadece BTC fiyatı 72 saatlik EMA'nın üstündeyken yeni işlem açar.
 #   Kurallar (gerçek Sürekli Long'la aynı): hacimli ilk 100 altcoinden rastgele seç → fiyatın %1 altına limit (30 dk) → dolunca LONG
 #   1 USDT × 10x (10 $ işlem), stop %5, TP merdiveni %5 (TP1'de net +0,10 $ kilit, sonra bir önceki TP'ye iz), en çok 7 gün, en çok 4 işlem.
+# K1.1 (07.12): HATA — hisse/emtia (RWA) kontratları da seçiliyordu (SKUU, MU, KORU, …HKD); ana bot gibi sadece kripto (isRwa≠YES, normal) seçer.
 # Lab (30 gün 5 dk, 3 tohum ort.): filtresiz 0,0 $ · BTC>EMA72sa +4,3 $ (az örnek, kesin değil).
 import os, json, time, random, threading, traceback, requests
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-KV = "K1.0 (06.12)"
+KV = "K1.1 (07.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -23,6 +24,12 @@ def get(y, **q):
         r = requests.get(BG + y, params={"productType": "USDT-FUTURES", **q}, timeout=15).json()
         return r.get("data") if r.get("code") == "00000" else None
     except Exception: return None
+KR = {"t": 0, "s": set()}
+def kripto():
+    if time.time() - KR["t"] > 3600 or not KR["s"]:
+        ks = get("contracts") or []
+        if ks: KR["s"] = {x["symbol"] for x in ks if x.get("isRwa") != "YES" and x.get("symbolStatus") == "normal"}; KR["t"] = time.time()
+    return KR["s"]
 def ad(s): return s.replace("USDT", "")
 def log(t):
     X["log"].append([int(time.time()), t]); X["log"] = X["log"][-60:]
@@ -76,7 +83,8 @@ def adim():
             elif time.time() - b["t"] > LIM_SN: del h["bek"][s]
         izin = k == "A" or (X["btc"] and X["ema"] and X["btc"] > X["ema"])
         if izin and len(h["acik"]) + len(h["bek"]) < MAX:
-            ad_ = [x for x in tk if x["symbol"].endswith("USDT") and ad(x["symbol"]) not in ESKI and float(x.get("usdtVolume") or 0) >= MIN_HAC
+            kr = kripto()
+            ad_ = [x for x in tk if x["symbol"] in kr and ad(x["symbol"]) not in ESKI and float(x.get("usdtVolume") or 0) >= MIN_HAC
                    and x["symbol"] not in h["acik"] and x["symbol"] not in h["bek"] and time.time() - h["son_k"].get(x["symbol"], 0) >= 3600]
             ad_.sort(key=lambda x: -float(x.get("usdtVolume") or 0)); ad_ = ad_[:100]
             if ad_:
