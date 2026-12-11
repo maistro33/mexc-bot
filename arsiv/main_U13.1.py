@@ -1,0 +1,555 @@
+# 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U13.1: Sadık 05.12 21:58 "TP'leri de göstersin eskisi gibi": gerçek panelde her açık işlemin TP merdiveni (geçenler ✓).
+# U13.0: Sadık 05.12 21:45 "kağıdı kaldır, gerçek kalsın, karıştırıyorum": panel artık SADECE gerçek hesabı gösterir (eski panel arsiv/panel_U12.1.html).
+#       Sadece-kağıt botlar durdu: Dipten Long, Hızlı, Pompa Sonu yeni sinyal üretmez (açık kağıt işlemleri kapanana kadar yönetilir).
+#       🎲 Sürekli Long'un kağıt motoru arka planda kalır (gerçek işlemleri o yönetiyor) ama panelde görünmez.
+# U12.1: Sadık 05.12 19:09 "en iyi yerden girsin, limit emirle": 🎲 artık anlık değil, fiyatın %1 altına LİMİT emir koyar (30 dk geçerli);
+#       fiyat oraya inince girer (gerçekte o an piyasa emriyle — fiyat limit seviyesinde). Dolmazsa iptal edip başka coine yeni emir.
+# U12.0: Sadık 05.12 19:08 "tamam yap dediğim gibi": 🎲 SÜREKLİ LONG — boş yer oldukça hacimli altcoinlerden rastgele LONG, en çok 4;
+#       stop %5, TP merdiveni %5 (TP1'de gerçekte net +0,10 kilit, sonra iz), en çok 7 gün. 💵 GERÇEK ghl: 1 USDT × 10x izole (20x'te %5 stop
+#       tasfiyeden sonra kalırdı → 10x, tasfiye ~%9,5), toplam −3 USDT'de durur. Lab (30 gün 5 dk, rastgele): 3 gün tutma −4…−13, 7 gün +0,4/+1,2
+#       (son 10 gün piyasa yükselişi) — Sadık bilerek deniyor. Pompa Sonu gerçekte yeni işlem açmaz (BLESS kapanana kadar yönetilir).
+# U11.1: Sadık 05.12 11:13 "tamam yapalım": lab (200 coin, 30 gün 5 dk, canlı kurallarla) ⚡ Hızlı ~1000 işlem −66 $, 3/3 dönem eksi, 7 ayarın hepsi eksi;
+#       gerçek Hızlı 5 işlem −0,86 $ → 💵 gerçek Hızlı DURDURULDU (kağıtta devam), gerçek para 🎈 POMPA SONU'na döndü (3 USDT × 2x, stop ≤%30, en çok 2).
+# U11.0: Sadık 05.12 01:03 "gerçek sadece Hızlı olsun, aynı özelliklerle, hiçbir şey değiştirmeden": 💵 GERÇEK artık ⚡ HIZLI DİP'in ikizi
+#       (3. gercek.py kopyası ghz, gercek_hz.json): kağıtla aynı 3 USDT × 5x izole, stop kağıtla aynı (dip altı %2,5–4; 5x tasfiye ~%19 uzakta),
+#       en çok 3 işlem (bakiye ~12 $ — kağıttaki 10'a yetmez). Dipten Long ve Pompa Sonu gerçekte YENİ işlem açmaz (DURDUR); açık olan AKE
+#       kendi stopuyla/kağıtla kapanana kadar yönetilir. Her iki bot kağıtta devam eder.
+# U10.3: Sadık 05.12 00:05 "çok erken stop oluyor": U10.2 sonrası 6 işlemin 6'sı sabit %2 stopla 3-10 dk'da kapandı (5 dk gürültüsü).
+#       ⚡ stop artık DİBİN %0,5 altına (yapı stopu), en az %2,5 en çok %4; giriş için 2. yeşil mum da şart (dönüş teyidi).
+# U10.2: Sadık 04.12 21:52 "TP1 çok yakın, en az +0,10 ile kapansın": ⚡ TP adımı %0,7 → %1,5; TP1 gelince stop başa baş değil,
+#       komisyon+kayma sonrası NET +0,10 $ kilitleyen fiyata çekilir (q['kn']). Dipten Long (gerçek ikizi var) değişmedi.
+# U10.1: Sadık 04.12 21:18 "daha hızlı": ⚡ Hızlı Dip artık 5 DAKİKALIK mumlara 5 dk'da bir bakar (ayrı iş parçacığı hizli_dongu):
+#       24 sa'te ≥%5 düşmüş coinler, son 15 dk'da 24 sa dibi + yeşil dönüş mumu + hacim ≥2x → LONG; stop %2, TP %0,7 merdiven (TP1'de başa baş),
+#       en çok 1 sa, en çok 10 işlem, aynı coine 15 dk bekleme. 5 dk verisi lab'da yok — TEST EDİLMEDİ, sadece kağıt.
+# U10.0: Sadık 04.12 20:57: ⚡ HIZLI DİP (sadece KAĞIT, ayrı 100 $) — Dipten Long'un gevşek, çok işlemli hâli: 24 sa'te ≥%10 düşüş + hacim ≥3x +
+#       yeni dip + dönüş mumu → LONG; stop %3, TP %1 merdiven (TP1'de başa baş), en çok 2 sa, en çok 8 işlem, aynı coine 30 dk bekleme.
+#       Lab 4 ay: +2,2/−6,1/−2,2/−12,2 = −18,3 $ (gevşek ayarların en az kötüsü; filtresiz −73 $). Gerçek paraya bağlı DEĞİL.
+# U9.2: Sadık 04.12 20:53 "sen yetkilisin": 🟢 Dipten Long'a KAPİTÜLASYON (hacim) filtresi — son 1 saatin en büyük 15 dk hacmi 24 sa ortalamasının ≥5 katı;
+#       düşüş eşiği %25 → %15. Lab 4 ay: +5,1/−2,3/−3,2/+6,3 = +5,9 $ (eski kural −8,5 $), günde ~1 işlem. Az örnek — izleniyor.
+# U9.1: Sadık 04.12 19:41 "sen karar ver": 🎈 POMPA SONU geri açıldı (kağıt + GERÇEK 3 USDT × 2x izole, borsa stopu en çok %30, en çok 2 işlem,
+#       tasfiye ~%45 uzakta). Dipten Long ile yan yana; aynı coinde iki bot birden açmaz (ters yön çakışmasın). Piyasa genişliği filtresi tekrar çalışıyor.
+# U9.0: Sadık 04.12: ESKİ BOTLARIN HEPSİ KALDIRILDI (kod arsiv/main_U8.0.py). Tek bot: 🟢 DİPTEN LONG scalp — 24 saatte %25+ düşmüş coin,
+#       son 1 saatte 24 saatlik dip yaptı, ilk dönüş mumu (yeşil + önceki mumun tepesini geçti) → LONG. Stop %5, TP %2 merdiven,
+#       TP1'de stop başa baş, TP2'den sonra bir önceki TP'ye; en çok 6 sa, en çok 4 işlem. GERÇEK: 2 USDT × 3x izole.
+#       Lab 4 ay (kağıt 15 $): +0,9/−0,5/−5,9/−3,0 = −8,5 $ — Sadık 'kötü de olsa deneyeceğiz' dedi (gerçekte ölçek 6 $ → ~−3,4 $/4 ay beklenir).
+# U8.0: + 📉 ZAYIF SHORT (5. kağıt sekme, ayrı 100 $): her gün UTC 00:00'da son 7 günün en zayıf 3 altcoinini (24s hacim ≥3M, eski coin yok) SHORT'la,
+#       48 saat tut, stop %15, TP yok. Kaynak: kripto kesitsel momentum araştırmaları (kaybedenler kaybetmeye devam eder).
+#       Lab 4 ay: +22,8/+14,2/+17,0/+34,8 = +88,8 $ (4 ayın 4'ü artı, 2 yükseliş ayında da); 27 ayarın 26'sı artı (3/7/14 gün, 3/5/10 coin,
+#       12/24/48 sa). Fonlama maliyeti (short'lar zayıf coinde öder) ~−0,09 $/işlem ≈ −5 $/ay dahil edilmedi → yine artı.
+# U7.0: 💵 Pompa Sonu GERÇEK PARAYA bağlandı (gercek.py, Sadık'ın açık onayı 02.12: 3 USDT × 5x izole, en çok 3 işlem). Kağıtla birebir aynı kural;
+#       borsada stop, kağıt kapanınca gerçek de kapanır, panelde ✋ Kapat (ISLEM_SIFRE). Toplam gerçek zarar −15 $'da yeni açılış durur.
+# U6.1: 🎈 Pompa Sonu + piyasa genişliği filtresi: altcoinlerin %50'den fazlası 7 günlük ortalamasının üstündeyse (güçlü yükseliş havası) short açmaz.
+#       Lab: +31,5/+6,3/+34,7/+16,9 = +89,4 $ (eski +72,0; kötü 2. ay −11 → +6, 4 ayın 4'ü artı); komşu ayarlar ≤0,7 → +74, 20 gün ≤0,5 → +70.
+# U6.0: 🧪 Senin (Sadık'ın isteği): teyitler kaldırıldı. Son 4 adet 15 dk mumu hepsi yeşil → SHORT, hepsi kırmızı → LONG; o fiyattan
+#       LİMİT emir (maker %0,02), 15 dk geçerli; işlem sayısı sınırı yok (sadece kağıt nakit). Çıkışlar aynı (stop %15, TP %2 merdiven, 6 sa).
+#       Lab 4 ay: −81,7/+17,5/−48,0/−52,5 = −164,7 $ (~100 işlem/gün, %57 kazanan) — Sadık bilerek denemek istedi.
+# U5.1: 🎈 Pompa Sonu 15 dk kapanışını beklemiyor — 4 saatlik dibe STOP emri koyuyor, fiyat dibi kırdığı an (4 sn içinde) giriyor;
+#       tepeden uzaklık sınırı %25 → %35. Lab: +25,7/−11,0/+33,3/+24,0 = +72,0 $ (eski +46,4); stop emri her uzaklık sınırında artı (+25…+72).
+# U5.0: + 🎈 POMPA SONU (Claude'un fikri, 4. kağıt sekme, ayrı 100 $): büyük oyuncular küçük coini pompalar, tepede dağıtır, bırakır.
+#       Tepeyi tahmin etmez — 3 günde %60+ pompa olmuş coinde 4 saatlik dip KIRILINCA short. Stop: 3 günlük tepenin %1 üstü.
+#       TP merdiveni %5 adım (TP2'de stop TP1'e…), en çok 48 sa, coin başına 24 sa bekleme. Lab 4 ay: +24,6/−15,0/+21,0/+15,8 = +46,4 $,
+#       %62 kazanan; komşu ayarlar (5 gün/%100 pompa) +30…+34 $ — sağlam. Long aynası (çöküş sonrası) başarısız → sadece short.
+# U4.4: 🇯🇵 BNF + 👥 kalabalık filtresi — fonlama ≈ −0,04%/8sa'dan negatifse (herkes short'ta, sıkışma riski) SHORT açmaz;
+#       +0,04%/8sa'dan pozitifse (herkes long'da) LONG açmaz. Lab (fonlama verisi olan 3 ay): +9,5/+23,7/+8,3 vs +6,8/+15,8/+11,0 → toplam +56,1 vs +48,2;
+#       denenen tüm eşiklerde iyileşme. EUL/VANA short stopları bu durumdaydı (fonlama −0,7…−0,8%).
+# U4.3: 🎯 Üçlü Onay DURDURULDU — 4,5 günde 100 → 77 $ (121 işlem, pf 0,68); lab'ın en kötü ayından (−19) daha kötü ve 29.11 testi ayara aşırı
+#       hassas çıktı. Yeni işlem/limit/ters yok; açıklar kurala göre kapanır. 🧪 Senin ve 🇯🇵 BNF devam.
+# U4.2: 🇯🇵 BNF — %10 hedefte kapatmıyor; hedef görülünce stop en az +%7'ye çıkar ve en iyi fiyattan %3 geriden izler (süre yine 6 saat).
+#       Lab 4 ay: +14,6/+6,8/+15,8/+11,0 = +48,2 $ (eski +41,8; iz %2/%3/%5 hepsi daha iyi, her ay ≥ eski)
+# U4.1: panel — üstte canlı saat + sonraki tarama sayacı (eskiden son tarama saati yazıyordu); BNF sekmesinde 'sıradaki işleme ne kadar kaldı' kutusu; BNF listesi 25 coin
+# U4.0: + 🇯🇵 BNF (Takashi Kotegawa) — 3. kağıt sekme, ayrı 100 $. Fiyat 25 GÜNLÜK ortalamanın %20 altına inince LONG, %20 üstüne çıkınca SHORT
+#       (kesişim, 15 dk kapanışında), hemen girer · tek hedef %10 · stop %15 · en çok 6 saat · ters yok. Lab 4 ay: +13/+1/+12/+16 = +41,8 $ (4 ayın 4'ü artı)
+# U3.1: panel — hiç zararlı işlem yoksa kâr faktörü '–' yerine '∞' (yeşil); '–' eksi sanılıyordu
+# U3.0: + 🧪 SADIK'IN STRATEJİSİ (ayrı sekme, ayrı 100 $ kağıt kasa) — aynı sinyal ve %5 geri çekilme limiti, ama:
+#       limit dolmadan önce SON KONTROL (2 gün + 1 saat + 15 dk hâlâ aynı yönde mi? son 15 dk taramasına göre) · stop sonrası TERS AÇMA YOK
+#       (laboratuvarda 4 ay: −10,7 $; Üçlü Onay +86,7 $ — Sadık canlı kağıtta yan yana görmek istedi). Üçlü Onay'ın kuralları değişmedi.
+# U2.2: (sadece açıklama düzeltmesi) ASIL stop'a gelip zararla kapanan işlemde (TP1 görmüş olsa da) aynı coinde TERS yönde yeni işlem açılır; kâr kilidiyle kapananlar çevrilmez
+# U2.1: asıl stop olan işlemde aynı coinde TERS yönde yeni işlem açılır (ters işlem bir daha dönmez) — laboratuvarda 4 ay +54,8 → +86,7 $
+# U2.0: GERİ ÇEKİLMEDE GİRİŞ — dürüst laboratuvar testini geçen ilk ayar (432 coin, 4 ay, coinler o anki bilgiyle, ayar sadece geçmiş aylarda seçildi):
+#       üç onay gelince hemen girmez; fiyat %5 geri çekilirse limitten girer (emir 8 saat geçerli) · stop %15 · TP'ler %2 arayla · dolduktan sonra en çok 6 saat
+#       görmediği 3 ay: +20,4 / −25,8 / +44,3 $ (toplam +38,9 $, ayda ~900 işlem, %60 kazanan) — ince avantaj. Kasa 100 $'dan yeniden (uclu2.json).
+# Sadık: "bütün botları kaldıralım, 1 yeni scalp: 2 günlük trend var mı, sonra 1 saatlik, sonra 15 dakika — aynı yöndeyse işlem açsın"
+# 3 aylık 15 dk verisinde (40 coin, 54 ayar denendi) 4 dönemin dördünde de artı kalan TEK ayar seçildi:
+#   giriş (her 15 dk mum kapanışı): 2 gün önceye göre ≥ %10 yükseliş + son 1 saat yükselmiş (1s mum yeşil ve önceki 1s kapanışın üstü)
+#          + son 15 dk mumu yeşil → LONG · tam tersi → SHORT · market giriş
+#   çıkış: stop %4 · TP'ler %1 arayla (sınırsız) · TP2'de stop TP1'e, TP3'te TP2'ye… (▲) · en çok 6 saat
+#   para : 100 $ kağıt · 3 $ × 5x · en çok 30 açık · aynı coine 30 dk sonra tekrar
+#   test : 3 ayda 4.679 işlem, %60 kazanan, +85,9 $ (dönemler +2,2 / +10,6 / +14,5 / +61,2) — avantaj ince (işlem başı ~2 sent), kârın çoğu son dönemde
+# U1.4: panelde TP çubukları TP5'ten sonra da çoğalır (TP6, TP7…)
+# U1.3: stop olunca kapanış fiyatı = stop fiyatı (+ kayma) — gerçek borsadaki stop emri gibi; önceden 4 sn gecikmeyle o anki fiyattan kapanıyordu (EVAA/INIT)
+# U1.2: aynı yönde en çok 5 işlem (5 long + 5 short) — piyasa tek yöne gidince toplu stop riskini azaltır
+# U1.1: stop %4 → %8 (Sadık: biraz geniş) — 3 ayda +85,9 → +123,2 $, dört dönemde de artı (+17 / +7 / +20 / +81)
+# Eski Momentum botları (ani patlama / merdiven / serbest) arsiv/ klasöründe.
+import json, os, threading, time, traceback, base64, hmac
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import requests
+import gercek                                                           # U7.0 · U9.0: 💵 Dipten Long gerçek ikizi
+import importlib.util                                                   # U9.1: aynı gercek.py'nin 2. kopyası → 🎈 Pompa Sonu gerçek
+_sp = importlib.util.spec_from_file_location("gercek_ps", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
+gps = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(gps)
+gps.BOT, gps.DOSYA_AD, gps.BOT_AD = "PS", "gercek_ps.json", "🎈 Pompa Sonu"
+gps.MJ, gps.LEV, gps.MAXG, gps.STOP_MAX = 3.0, 2, 2, 0.30                # 2x izole tasfiye ~%45 → stop en çok %30
+gps.DURDUR = True; gercek.DURDUR = True   # U12.0: gerçekte sadece 🎲 Sürekli Long yeni işlem açar
+  # U11.1: gerçekte sadece 🎈 Pompa Sonu yeni işlem açar                                # U11.0: gerçekte sadece ⚡ Hızlı yeni işlem açar
+_sh = importlib.util.spec_from_file_location("gercek_hz", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
+ghz = importlib.util.module_from_spec(_sh); _sh.loader.exec_module(ghz)   # U11.0: ⚡ Hızlı Dip gerçek ikizi
+_sl = importlib.util.spec_from_file_location("gercek_hl", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
+ghl = importlib.util.module_from_spec(_sl); _sl.loader.exec_module(ghl)   # U12.0: 🎲 Sürekli Long gerçek ikizi
+ghl.BOT, ghl.DOSYA_AD, ghl.BOT_AD = "HL", "gercek_hl.json", "🎲 Sürekli Long"
+ghl.MJ, ghl.LEV, ghl.MAXG, ghl.STOP_MAX, ghl.ZARAR_SINIR = 1.0, 10, 4, 0.05, -3.0   # 10x tasfiye ~%9,5 > stop %5
+ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
+ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
+                # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
+
+V = "U13.1 (05.12 22:10)"
+BG = "https://api.bitget.com/api/v2/mix/market/"
+KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
+YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
+GUN2, SL, TP_ADIM, MAX_SAAT, BEKLE = 0.10, 0.15, 0.02, 6, 1800
+GERI, GERI_SAAT = 0.05, 8                                              # U2.0: %5 geri çekilmede limit, 8 saat geçerli
+EVREN, MIN_HAC = 40, 3e6
+TAKER, MAKER, KAYMA = 0.0006, 0.0002, 0.0005
+ESKI = {"BTC", "ETH", "XRP", "ADA", "DOGE", "TRX", "LTC", "BCH", "BNB", "XLM", "ETC", "DOT", "LINK", "SHIB", "AVAX", "XMR", "UNI", "ATOM",
+        "FIL", "NEAR", "SOL", "HBAR", "AAVE", "QNT", "ALGO", "VET", "ICP", "EOS", "XTZ", "THETA", "MKR", "AXS", "SAND", "MANA"}
+KLASOR = os.getenv("DATA_DIR") or ("/data" if os.path.isdir("/data") else ".")
+DOSYA = os.path.join(KLASOR, "uclu2.json")
+KIL = threading.RLock()
+S = {"v": 1, "nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}, "bar": 0}
+SEN = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U3.0: 🧪 Sadık'ın stratejisi
+BNF = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U4.0: 🇯🇵 BNF
+UCLU_DUR = True                                                         # U4.3: Üçlü Onay yeni işlem açmıyor (açıklar kurala göre kapanır)
+PS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U5.0: 🎈 Pompa Sonu
+PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE, PS_UZAK, PS_GEN = 0.60, 16, 0.05, 48, 86400, 0.35, 0.50   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
+DL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U9.0: 🟢 Dipten Long
+HL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U12.0: 🎲 Sürekli Long
+HL_MAX, HL_SL, HL_TP, HL_SAAT = 4, 0.05, 0.05, 168
+HL_LIM, HL_LIM_SN = 0.01, 1800                                        # U12.1: limit %1 aşağıda, 30 dk
+HZ = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U10.0: ⚡ Hızlı Dip (kağıt)
+HZ_DUS, HZ_HAC, HZ_SL, HZ_TP, HZ_SAAT, HZ_MAX, HZ_BEKLE = 0.05, 2.0, 0.04, 0.015, 1, 10, 900   # U10.1: 5 dk mum
+DL_HAC = 5.0                                                            # U9.2: kapitülasyon hacmi (24 sa ort. katı)
+DL_DUS, DL_SL, DL_TP, DL_SAAT, DL_MAX, DL_BEKLE = 0.15, 0.05, 0.02, 6, 4, 7200   # 24 sa'te %25+ düşmüş · stop %5 · TP %2 merdiven · 6 sa · en çok 4 · coin başı 2 sa bekleme
+ESKI_BOTLAR = False; PS_AKTIF = False; DL_AKTIF = False   # U13.0: sadece gerçek (🎲) çalışır                                       # U9.1: Pompa Sonu geri
+                                                    # U9.0: Sadık 04.12 — eski botların hepsi kaldırıldı (Üçlü, Senin, BNF, Pompa, Zayıf)
+ZS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}, "gun": ""}   # U8.0: 📉 Zayıf Short
+ZS_N, ZS_SAAT, ZS_HAC = 3, 48, 3e6                                      # her gün en zayıf 3 coin (7 günlük getiri) · 48 sa tut · 24s hacim ≥ 3M
+BNF_FON = 0.005                                                         # U4.4: saatlik fonlama eşiği (%) ≈ ±0,04 / 8 saat
+BNF_SAP, BNF_TP, BNF_IZ = 0.20, 0.10, 0.03                                            # 25 günlük ortalamadan sapma eşiği, tek hedef
+D = {"ps_izle": [], "ma": {}, "durum": {}, "fiyat": {}, "izle": [], "tarama_t": 0, "hata": "", "mum": {}, "kripto": set(), "kripto_t": 0}
+
+def get(yol, **q):
+    for i in range(3):
+        try:
+            r = requests.get(BG + yol, params={"productType": "USDT-FUTURES", **q}, timeout=10).json()
+            if r.get("code") == "00000": return r["data"]
+        except Exception: pass
+        time.sleep(0.5 + i)
+    return None
+
+def log(m, H=None):
+    H = S if H is None else H
+    with KIL: H["log"].append([int(time.time()), m]); del H["log"][:-200]
+    print(("🧪 " if H is SEN else "🇯🇵 " if H is BNF else "🎈 " if H is PS else "📉 " if H is ZS else "🟢 " if H is DL else "⚡ " if H is HZ else "🎲 " if H is HL else "") + m, flush=True)
+
+def kaydet():
+    with KIL:
+        tmp = DOSYA + ".tmp"
+        with open(tmp, "w") as f: json.dump(dict(S, sen=SEN, bnf=BNF, ps=PS, zs=ZS, dl=DL, hz=HZ, hl=HL), f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, DOSYA)
+
+def yukle():
+    try:
+        d = json.load(open(DOSYA))
+        if d.get("v") == 1:
+            BNF.update(d.pop("bnf", None) or {}); PS.update(d.pop("ps", None) or {}); ZS.update(d.pop("zs", None) or {}); DL.update(d.pop("dl", None) or {}); HZ.update(d.pop("hz", None) or {}); HL.update(d.pop("hl", None) or {})
+            if "sen" in d: SEN.update(d.pop("sen") or {})
+            else: SEN["bek"] = json.loads(json.dumps(d.get("bek", {})))   # U3.0 ilk açılış: Üçlü'nün bekleyen limitleriyle başla (adil karşılaştırma)
+            S.update(d)
+    except Exception: pass
+
+def ad(s): return s[:-4]
+
+def mumlar(s, g, n):
+    d = get("candles", symbol=s, granularity=g, limit=str(n))
+    if not d: return None
+    return [[int(x[0]), float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[5]) if len(x) > 5 else 0.0] for x in sorted(d, key=lambda x: int(x[0]))]
+
+def kapali15(s):
+    m = mumlar(s, "15m", 200)
+    if not m: return None
+    if m[-1][0] + 900_000 > time.time() * 1000: m = m[:-1]             # oluşan mumu at
+    return m
+
+def kripto_listesi():
+    if time.time() - D["kripto_t"] < 3600 and D["kripto"]: return D["kripto"]
+    ks = get("contracts") or []
+    if ks: D["kripto"] = {x["symbol"] for x in ks if x.get("isRwa") != "YES" and x.get("symbolStatus") == "normal"}; D["kripto_t"] = time.time()
+    return D["kripto"]
+
+# ───────────────────────── İŞLEM ─────────────────────────
+def tp_fiyat(q, k): return q["giris"] * (1 + q["u"] * q.get("adim", TP_ADIM) * (k + 1))      # k=0 → TP1
+
+def ac(s, u, c, neden, ters=0, H=None, tek=None, stop=None, adim=None, saat=None, ucret=TAKER):
+    H = S if H is None else H
+    g = c * (1 + u * KAYMA); st = stop if stop else g * (1 - u * SL); ad_ = adim or TP_ADIM
+    with KIL:
+        H["nakit"] -= MJ + MJ * LEV * ucret
+        H["acik"][s] = {"u": u, "giris": g, "stop": st, "stop0": st, "tik": 0, "tik_t": 0, "tikler": [],
+                        "adet": MJ * LEV / g, "t": int(time.time()), "neden": neden, "ters": ters, "tek": tek, "adim": ad_, "saat": saat or MAX_SAAT}
+    log(f"{'🟢 LONG' if u == 1 else '🔴 SHORT'} {ad(s)} @ {g:.6g} · {neden} · stop {st:.6g} · " + (f"hedef {g * (1 + u * tek):.6g}" if tek else "TP yok" if ad_ >= 1 else f"TP1 {g * (1 + u * ad_):.6g}"), H)
+
+def kapat(s, cik, neden, H=None):
+    H = S if H is None else H
+    with KIL:
+        q = H["acik"].pop(s, None)
+        if not q: return
+        u = q["u"]; brut = q["adet"] * u * (cik - q["giris"]) - q["adet"] * cik * TAKER
+        H["nakit"] += MJ + brut; top = brut - MJ * LEV * TAKER
+        H["gecmis"].append({"s": ad(s), "yon": "long" if u == 1 else "short", "giris": q["giris"], "cik": cik, "t": q["t"], "tk": int(time.time()),
+                            "pnl": round(top, 3), "neden": neden, "tik": q["tik"]})
+        del H["gecmis"][:-500]; H["son_kapanis"][s] = time.time()
+    log(f"{'💰' if top > 0 else '🔻'} {ad(s)} kapandı · {neden} · {top:+.3f} $", H); kaydet()
+
+def yonet(H=None, ters_ac=True, kontrol=False, sinir=True):                         # her 4 sn · U3.0: hesap + kural seçenekleri
+    H = S if H is None else H
+    if H is S and UCLU_DUR:
+        ters_ac = False
+        if H["bek"]:
+            with KIL: n = len(H["bek"]); H["bek"].clear()
+            log(f"⏸ Üçlü Onay durduruldu — {n} bekleyen limit iptal, açık işlemler kurala göre kapanacak", H); kaydet()
+    if H is SEN:                                                        # U6.0: eski kuralın %5 limitlerini temizle
+        for k in [k for k, b in H["bek"].items() if not b.get("sessiz")]: H["bek"].pop(k, None)
+    for s, b in list(H["bek"].items()):                                 # U2.0: bekleyen geri çekilme limitleri
+        c = D["fiyat"].get(s)
+        if time.time() > b["son"]:
+            with KIL: H["bek"].pop(s, None)
+            if b.get("stopemri") or b.get("sessiz"): continue                              # U5.1: pompa sonu stop emri her taramada yenilenir — sessiz
+            log(f"⌛ {ad(s)} limit {b['p']:.6g} — {GERI_SAAT} saatte dolmadı, iptal", H); continue
+        if not c or s in H["acik"]: continue
+        if (b["u"] * (c - b["p"]) < 0) if b.get("stopemri") else (b["u"] * (c - b["p"]) > 0): continue   # U5.1: stop emri kırılınca dolar
+        if kontrol and s not in D["durum"]: continue                    # U3.0: bu coin henüz taranmadı (yeniden başlama) — tarama bekle
+        with KIL: H["bek"].pop(s, None)
+        if (sinir and (len(H["acik"]) >= MAXA or sum(1 for q in H["acik"].values() if q["u"] == b["u"]) >= YON_MAX)) or H["nakit"] < MJ * 1.1:
+            log(f"✖️ {ad(s)} limit doldu ama sınır dolu — girilmedi", H); continue
+        if kontrol and D["durum"].get(s) != (b["u"], b["u"], b["u"]):     # U3.0 🧪: son kontrol — üçü hâlâ aynı yönde mi?
+            dd = D["durum"].get(s); ok = lambda v: "▲" if v == 1 else "▼" if v == -1 else "–"
+            log(f"🚫 {ad(s)} limit doldu ama son kontrol tutmadı (2G {ok(dd[0]) if dd else '?'} · 1S {ok(dd[1]) if dd else '?'} · 15D {ok(dd[2]) if dd else '?'}) — girilmedi", H); continue
+        if b.get("stopemri"):
+            ac(s, b["u"], c, b["neden"] + f" · dip {b['p']:.6g} kırıldığı an girdi", H=H, stop=b["tepe"] * 1.01, adim=PS_ADIM, saat=PS_SAAT); continue
+        if b.get("maker"):
+            ac(s, b["u"], b["p"] / (1 + b["u"] * KAYMA), b["neden"], H=H, ucret=MAKER); continue
+        ac(s, b["u"], b["p"] / (1 + b["u"] * KAYMA), b["neden"] + f" · %{GERI * 100:g} geri çekilmede limit" + (" · son kontrol ✓" if kontrol else ""), H=H)
+    for s, q in list(H["acik"].items()):
+        c = D["fiyat"].get(s)
+        if not c: continue
+        u = q["u"]; k = q["tik"]
+        if u * (c - q["stop"]) <= 0:
+            asil = u * (q["stop"] - q["giris"]) < 0                     # kâr kilidi değil, asıl stop
+            kapat(s, q["stop"] * (1 - u * KAYMA * 2), (f"🔒 kâr kilidi (TP{k} sonrası)" if not asil else "⛔ stop"), H)
+            if ters_ac and asil and not q.get("ters") and len(H["acik"]) < MAXA and sum(1 for x in H["acik"].values() if x["u"] == -u) < YON_MAX and H["nakit"] >= MJ * 1.1:
+                ac(s, -u, c, f"↩️ ters — {'long' if u == 1 else 'short'} stop oldu, trend döndü", ters=1, H=H)   # U2.1
+            continue
+        if time.time() - q["t"] > q.get("saat", MAX_SAAT) * 3600: kapat(s, c * (1 - u * 0.0003), f"⌛ süre ({q.get('saat', MAX_SAAT)} saat)", H); continue
+        if q.get("tek"):                                                # U4.0 BNF: tek hedef, merdiven yok
+            hd = q["giris"] * (1 + u * q["tek"])                        # U4.2: hedefte kapatma yok → iz süren stop (en iyi fiyattan %3 geride)
+            q["ex"] = c if "ex" not in q else (max(q["ex"], c) if u == 1 else min(q["ex"], c))
+            if u * (q["ex"] - hd) >= 0:
+                yeni = q["giris"] * (1 + u * (q["tek"] - BNF_IZ)); iz = q["ex"] * (1 - u * BNF_IZ)
+                yeni = max(yeni, iz) if u == 1 else min(yeni, iz)
+                if u * (yeni - q["stop"]) > 0:
+                    if not q["tik"]:
+                        q["tik"] = 1; q["tik_t"] = int(time.time()); q["tikler"].append([int(time.time()), hd, "🎯 %10"])
+                        log(f"🎯 {ad(s)} hedef %{q['tek'] * 100:g} ✓ · kapatmadı, iz süren stop %{BNF_IZ * 100:g} geride", H)
+                    q["stop"] = yeni; kaydet()
+            continue
+        if u * (c - tp_fiyat(q, k)) >= 0:
+            with KIL:
+                while u * (c - tp_fiyat(q, k)) >= 0:
+                    q["tikler"].append([int(time.time()), tp_fiyat(q, k), f"TP{k + 1}"]); k += 1
+                del q["tikler"][:-15]
+                if k >= 2 and u * (tp_fiyat(q, k - 2) - q["stop"]) > 0: q["stop"] = tp_fiyat(q, k - 2)
+                elif k >= 1 and q.get("be"):
+                    kil = q["giris"] * (1 + u * ((q["kn"] / (q["adet"] * q["giris"]) + 0.0025) if q.get("kn") else 0.002))   # U10.2: kn = net kilit $
+                    if u * (kil - q["stop"]) > 0: q["stop"] = kil   # U9.0: TP1'de stop başa baş
+                q["tik"] = k; q["tik_t"] = int(time.time())
+            log(f"▲ {ad(s)} TP{k} ✓ · " + (f"stop → {q['stop']:.6g} · kilitli {q['adet'] * u * (q['stop'] - q['giris']):+.3f} $" if k >= 2 or q.get("be") else "stop yerinde"), H); kaydet()
+
+# ───────────────────────── TARAMA (her 15 dk kapanışı) ─────────────────────────
+def son_fon(s):                                                         # U4.4: son açıklanan fonlama, saat başına % (aralık 1/4/8 sa olabilir)
+    r = get("history-fund-rate", symbol=s, pageSize=3, pageNo=1)
+    try:
+        a = sorted((int(x["fundingTime"]), float(x["fundingRate"])) for x in r)
+        sa = (a[-1][0] - a[-2][0]) / 3600_000 if len(a) >= 2 and a[-1][0] > a[-2][0] else 8
+        return a[-1][1] / sa * 100
+    except Exception: return None
+
+def bnf_ma(s):                                                         # U4.0: 25 günlük ortalama (150 × 4 saatlik kapanış), saatte bir yenilenir
+    x = D["ma"].get(s)
+    if x and time.time() - x[0] < 3600: return x[1]
+    m = mumlar(s, "4H", 150); ma = None
+    if m and len(m) >= 120: ma = sum(k[4] for k in m) / len(m)
+    D["ma"][s] = (time.time(), ma); return ma
+
+def tara(tk):
+    kr = kripto_listesi()
+    ad_ = [x for x in tk if x["symbol"] in kr and ad(x["symbol"]) not in ESKI and float(x.get("usdtVolume") or 0) >= MIN_HAC]
+    ad_.sort(key=lambda x: -abs(float(x.get("change24h") or 0))); ad_ = ad_[:EVREN]
+    hac = {x["symbol"]: float(x.get("usdtVolume") or 0) for x in ad_}
+    ss = [x["symbol"] for x in ad_]
+    with ThreadPoolExecutor(8) as ex: MM = dict(zip(ss, ex.map(kapali15, ss))); list(ex.map(bnf_ma, ss)); M1 = dict(zip(ss, ex.map(lambda x: mumlar(x, "1H", 73), ss)))   # U5.0: 3 günlük tepe/dip   # U4.0: BNF ortalamaları paralel
+    izle = []; bz = []; D["ps_izle"] = []; dlz = []
+    chg = {x["symbol"]: float(x.get("change24h") or 0) for x in tk}
+    for s in ss:
+        m = MM.get(s)
+        if not m or len(m) < 194: continue
+        C = [x[4] for x in m]; O = [x[1] for x in m]
+        g2 = C[-1] / C[-193] - 1                                        # 2 gün (192 × 15 dk)
+        s1 = 1 if (C[-1] > O[-4] and C[-1] > C[-5]) else -1 if (C[-1] < O[-4] and C[-1] < C[-5]) else 0     # son 1 saat
+        d15 = 1 if C[-1] > O[-1] else -1 if C[-1] < O[-1] else 0        # son 15 dk mumu
+        t2 = 1 if g2 >= GUN2 else -1 if g2 <= -GUN2 else 0
+        D["durum"][s] = (t2, s1, d15)                                   # U3.0: son kontrol için
+        if t2: izle.append({"s": ad(s), "c": C[-1], "g2": round(g2 * 100, 1), "s1": s1, "d15": d15, "tam": t2 == s1 == d15, "hac": round(hac.get(s, 0) / 1e6, 1),
+                            "spark": C[-96::4]})
+        y4 = [1 if x[4] > x[1] else -1 if x[4] < x[1] else 0 for x in m[-4:]]   # U6.0 🧪 Senin: son 4 mum hepsi yeşil → SHORT, hepsi kırmızı → LONG
+        u4 = -1 if all(v == 1 for v in y4) else 1 if all(v == -1 for v in y4) else 0
+        if ESKI_BOTLAR and u4 and s not in SEN["acik"] and time.time() - SEN["son_kapanis"].get(s, 0) >= BEKLE:
+            with KIL: SEN["bek"][s] = {"u": u4, "p": C[-1], "t": int(time.time()), "son": int(time.time()) + 15 * 60, "c0": C[-1], "sessiz": 1, "maker": 1,
+                                       "neden": f"son 4 mum {'yeşil' if u4 == -1 else 'kırmızı'} → {'SHORT' if u4 == -1 else 'LONG'} (limit {C[-1]:.6g})"}
+        for H in (() if UCLU_DUR else (S,)):                           # U4.3: Üçlü Onay durduruldu · U6.0: Senin artık kendi kuralıyla
+            if t2 and t2 == s1 == d15 and s not in H["acik"] and s not in H["bek"] and time.time() - H["son_kapanis"].get(s, 0) >= BEKLE:
+                p = C[-1] * (1 - t2 * GERI)                             # U2.0: hemen girme — %5 geri çekilmeyi bekle
+                with KIL: H["bek"][s] = {"u": t2, "p": p, "t": int(time.time()), "son": int(time.time()) + GERI_SAAT * 3600, "c0": C[-1],
+                                         "neden": f"2 gün {g2 * 100:+.0f}% · 1s ✓ · 15dk ✓"}
+                log(f"⏳ {ad(s)} {'LONG' if t2 == 1 else 'SHORT'} sinyali @ {C[-1]:.6g} → limit {p:.6g} (%{GERI * 100:g} geri çekilme bekleniyor, {GERI_SAAT} saat)", H)
+        L_ = [x[3] for x in m]; H_ = [x[2] for x in m]                  # U9.0 🟢 Dipten Long: 24 sa'te %25+ düşmüş, son 1 saatte 24 sa dibi, ilk dönüş mumu → LONG
+        d24 = C[-1] / C[-97] - 1; yenidip = min(L_[-4:]) <= min(L_[-99:-4]); don = C[-1] > O[-1] and C[-1] > H_[-2]
+        V_ = [x[5] for x in m[-96:]]; hacx = max(V_[-4:]) / (sum(V_) / len(V_)) if sum(V_) > 0 else 0   # U9.2: kapitülasyon hacmi
+        if d24 <= -0.15: dlz.append({"s": ad(s), "c": C[-1], "d24": round(d24 * 100, 1), "dip": yenidip, "don": don, "hx": round(hacx, 1), "uygun": d24 <= -DL_DUS and yenidip and hacx >= DL_HAC, "spark": C[-96::4]})
+        if DL_AKTIF and d24 <= -DL_DUS and yenidip and don and hacx >= DL_HAC and s not in DL["acik"] and s not in PS["acik"] and s not in PS["bek"] and time.time() - DL["son_kapanis"].get(s, 0) >= DL_BEKLE:
+            if len(DL["acik"]) < DL_MAX and DL["nakit"] >= MJ * 1.1:
+                ac(s, 1, D["fiyat"].get(s) or C[-1], f"24 sa'te {d24 * 100:+.0f}% · hacim {hacx:.1f}x · yeni dip sonrası ilk dönüş mumu", H=DL, stop=(D["fiyat"].get(s) or C[-1]) * (1 - DL_SL), adim=DL_TP, saat=DL_SAAT)
+                DL["acik"][s]["be"] = 1
+            else: log(f"✖️ {ad(s)} dip sinyali ama en çok {DL_MAX} işlem dolu", DL)
+        if False and d24 <= -HZ_DUS and yenidip and don and hacx >= HZ_HAC and s not in HZ["acik"] and time.time() - HZ["son_kapanis"].get(s, 0) >= HZ_BEKLE:   # U10.0 ⚡ Hızlı Dip (kağıt)
+            if len(HZ["acik"]) < HZ_MAX and HZ["nakit"] >= MJ * 1.1:
+                c_ = D["fiyat"].get(s) or C[-1]
+                ac(s, 1, c_, f"24 sa'te {d24 * 100:+.0f}% · hacim {hacx:.1f}x · dönüş mumu", H=HZ, stop=c_ * (1 - HZ_SL), adim=HZ_TP, saat=HZ_SAAT); HZ["acik"][s]["be"] = 1
+        m1 = M1.get(s)                                                  # U5.0 🎈 Pompa Sonu: 3 günde %60+ pompa, sonra 4 saatlik dip kırılınca SHORT
+        if (ESKI_BOTLAR or PS_AKTIF) and m1 and len(m1) >= 60:
+            tepe = max(max(x[2] for x in m1), max(x[2] for x in m[-4:])); taban = min(x[3] for x in m1[:-1])
+            ll = min(x[3] for x in m[-PS_KIR:]); pomp = tepe / taban - 1       # U5.1: son 4 saatin dibi (kapanan mum dahil)
+            gen = D.get("genislik")                                         # U5.2: piyasa çok coşkuluysa (altcoinlerin yarısından fazlası 7 gün ort. üstünde) short yok
+            uygun = pomp >= PS_POMP and C[-1] > ll and ll > taban * (1 + PS_POMP / 3) and tepe / ll - 1 <= PS_UZAK and (gen is None or gen <= PS_GEN)
+            if pomp >= PS_POMP: D["ps_izle"].append({"s": ad(s), "c": C[-1], "pomp": round(pomp * 100), "uzak": round((tepe / C[-1] - 1) * 100, 1), "ll": ll,
+                                                     "kir": round((C[-1] / ll - 1) * 100, 1), "uygun": uygun, "spark": C[-96::4]})
+            if uygun and s not in PS["acik"] and s not in DL["acik"] and time.time() - PS["son_kapanis"].get(s, 0) >= PS_BEKLE:   # U5.1: dibe STOP emri — kırıldığı an girer
+                yeni = s not in PS["bek"]
+                with KIL: PS["bek"][s] = {"u": -1, "p": ll, "t": int(time.time()), "son": int(time.time()) + 16 * 60, "c0": C[-1], "stopemri": 1, "tepe": tepe,
+                                          "neden": f"3 günde %{pomp * 100:.0f} pompa · tepe {tepe:.6g}"}
+                if yeni: log(f"🎯 {ad(s)} pompa sonu emri: 4 sa dibi {ll:.6g} kırılırsa SHORT (şu an %{(C[-1] / ll - 1) * 100:.1f} yukarıda)", PS)
+        ma = bnf_ma(s)                                                  # U4.0 🇯🇵 BNF: 25 günlük ortalamadan sapma
+        if ESKI_BOTLAR and ma:
+            sp, spo = C[-1] / ma - 1, C[-2] / ma - 1
+            bz.append({"s": ad(s), "c": C[-1], "sp": round(sp * 100, 1), "spark": C[-96::4]})
+            u = 1 if sp <= -BNF_SAP < spo else -1 if sp >= BNF_SAP > spo else 0
+            fr = son_fon(s) if u else None                              # U4.4: kalabalık filtresi (saatlik fonlama %)
+            if u and fr is not None and ((u == -1 and fr < -BNF_FON) or (u == 1 and fr > BNF_FON)):
+                log(f"👥 {ad(s)} BNF {'SHORT' if u == -1 else 'LONG'} sinyali ({sp * 100:+.0f}%) ama herkes zaten {'short' if u == -1 else 'long'}'ta (fonlama {fr * 8:+.3f}%/8sa) — girilmedi", BNF); u = 0
+            if u and s not in BNF["acik"] and time.time() - BNF["son_kapanis"].get(s, 0) >= BEKLE:
+                if len(BNF["acik"]) < MAXA and sum(1 for x in BNF["acik"].values() if x["u"] == u) < YON_MAX and BNF["nakit"] >= MJ * 1.1:
+                    ac(s, u, C[-1], f"25 gün ort. {sp * 100:+.0f}% {'altında → toparlanma' if u == 1 else 'üstünde → geri dönüş'}", H=BNF, tek=BNF_TP)
+                else: log(f"✖️ {ad(s)} BNF sinyali ({sp * 100:+.0f}%) ama sınır dolu", BNF)
+        if s in S["acik"] or s in SEN["acik"] or s in BNF["acik"] or s in PS["acik"] or s in ZS["acik"] or s in DL["acik"] or s in HZ["acik"] or s in HL["acik"] or t2: D["mum"][s] = {"t": time.time(), "m": m[-40:]}
+    izle.sort(key=lambda x: (not x["tam"], -abs(x["g2"])))
+    bz.sort(key=lambda x: -abs(x["sp"])); D["bnf_izle"] = bz[:25]
+    dlz.sort(key=lambda x: x["d24"]); D["dl_izle"] = dlz[:15]
+    D["izle"] = izle[:15]; D["tarama_t"] = int(time.time()); kaydet()
+
+def grafik_guncelle():
+    ist = [s for s in set(S["acik"]) | set(SEN["acik"]) | set(BNF["acik"]) | set(PS["acik"]) | set(ZS["acik"]) | set(DL["acik"]) | set(HZ["acik"]) | set(HL["acik"]) if time.time() - D["mum"].get(s, {}).get("t", 0) > 50]
+    if ist:
+        with ThreadPoolExecutor(8) as ex:
+            for s, m in zip(ist, ex.map(lambda s: mumlar(s, "15m", 40), ist)):
+                if m: D["mum"][s] = {"t": time.time(), "m": m}
+    for s in list(D["mum"]):
+        if s not in S["acik"] and s not in SEN["acik"] and s not in BNF["acik"] and s not in PS["acik"] and s not in ZS["acik"] and s not in DL["acik"] and s not in HZ["acik"] and time.time() - D["mum"][s]["t"] > 1800: D["mum"].pop(s, None)
+
+def dongu():
+    yukle(); log(f"🎯 Üçlü Onay {V} başladı · kağıt"); son_g = 0
+    while True:
+        try:
+            tk = get("tickers")
+            if tk:
+                D["fiyat"] = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}
+                yonet(DL, ters_ac=False); yonet(PS, ters_ac=False); yonet(HZ, ters_ac=False); yonet(HL, ters_ac=False)                # U9.0 Dipten Long · U9.1 + Pompa Sonu
+                b = int((time.time() - 6) // 900)
+                if b != S.get("bar"):
+                    S["bar"] = b
+                    try: tara(tk)
+                    except Exception as e: D["hata"] = "tarama: " + str(e)[:100]; traceback.print_exc()
+                if time.time() - son_g >= 60: son_g = time.time(); grafik_guncelle()
+            D["hata"] = "" if tk else "Bitget'e ulaşılamadı"
+        except Exception as e: D["hata"] = str(e)[:120]; traceback.print_exc()
+        time.sleep(4)
+
+def hesap_veri(H):
+    P = []; acik_pnl = 0
+    for s, q in H["acik"].items():
+        c = D["fiyat"].get(s) or q["giris"]; u = q["u"]
+        p = q["adet"] * u * (c - q["giris"]) - q["adet"] * c * TAKER - MJ * LEV * TAKER; acik_pnl += p + MJ * LEV * TAKER
+        P.append({"s": ad(s), "yon": "long" if u == 1 else "short", "giris": q["giris"], "c": c, "stop": q["stop"], "stop0": q["stop0"],
+                  "tp": [q["giris"] * (1 + u * q["tek"])] if q.get("tek") else [] if q.get("adim", 0) >= 1 else [tp_fiyat(q, k) for k in range(max(5, q["tik"] + 2))], "tek": bool(q.get("tek")), "tik": q["tik"], "tik_t": q["tik_t"], "t": q["t"], "neden": q["neden"],
+                  "pnl": round(p, 3), "roe": round(p / MJ * 100, 1), "kilit": round(q["adet"] * u * (q["stop"] - q["giris"]), 3),
+                  "mum": D["mum"].get(s, {}).get("m", []), "tikler": q.get("tikler", [])})
+    P.sort(key=lambda p: -p["pnl"])
+    G = H["gecmis"]; n = len(G); kaz = sum(1 for g in G if g["pnl"] > 0)
+    art = sum(g["pnl"] for g in G if g["pnl"] > 0); eks = -sum(g["pnl"] for g in G if g["pnl"] < 0)
+    gun = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 3600))
+    bugun = sum(g["pnl"] for g in G if time.strftime("%Y-%m-%d", time.gmtime(g["tk"] + 3600)) == gun)
+    return {"oz": round(H["nakit"] + MJ * len(H["acik"]) + acik_pnl, 2), "n": n, "kaz": kaz, "pf": round(art / eks, 2) if eks else None,
+            "bugun": round(bugun, 2), "acik_n": len(P), "P": P,
+            "bek": sorted([{"s": ad(s), "yon": "long" if b["u"] == 1 else "short", "p": b["p"], "c0": b["c0"], "c": D["fiyat"].get(s), "son": b["son"], "t": b["t"],
+                            "kalan": round(abs((D["fiyat"].get(s) or b["c0"]) / b["p"] - 1) * 100, 2)} for s, b in H["bek"].items()], key=lambda x: x["kalan"]),
+            "son": G[-30:][::-1], "log": H["log"][-30:][::-1], "t0": H["t0"]}
+
+def veri():
+    with KIL:
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+                    dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
+
+SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
+
+class Panel(BaseHTTPRequestHandler):
+    def _izin(self):
+        sif = os.getenv("PANEL_SIFRE", "")
+        if not sif: return True
+        a = self.headers.get("Authorization", "")
+        try:
+            if a.startswith("Basic ") and hmac.compare_digest(base64.b64decode(a[6:]).decode().split(":", 1)[1], sif): return True
+        except Exception: pass
+        self.send_response(401); self.send_header("WWW-Authenticate", 'Basic realm="panel"'); self.end_headers(); return False
+
+    def do_POST(self):                                                  # U7.0: ✋ gerçek işlemi kapat (ISLEM_SIFRE)
+        if not self._izin(): return
+        try:
+            n = int(self.headers.get("Content-Length") or 0); j = json.loads(self.rfile.read(min(n, 2000)) or b"{}")
+            if self.path.split("?")[0].rstrip("/") != "/api/kapat": raise ValueError("yok")
+            ok, m = gercek.sifre_dogru(j.get("sifre"))
+            s_ = str(j.get("s", ""))[:20]
+            sm = s_.upper() + "USDT"
+            if ok: ok, m = (ghl if sm in ghl.G["islem"] else ghz if sm in ghz.G["islem"] else gps if sm in gps.G["islem"] else gercek).kapat(s_)
+        except Exception as e: ok, m = False, "Hata: " + str(e)[:80]
+        b = json.dumps({"ok": ok, "m": m}, ensure_ascii=False).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(b)
+
+    def do_GET(self):
+        if not self._izin(): return
+        yol = self.path.split("?")[0].rstrip("/")
+        if yol == "/api": b, t = json.dumps(veri(), ensure_ascii=False).encode(), "application/json; charset=utf-8"
+        else: b, t = SAYFA.encode(), "text/html; charset=utf-8"
+        self.send_response(200); self.send_header("Content-Type", t); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(b)
+
+    def log_message(self, *a): pass
+
+def zayif_dongu():                                                      # U8.0 📉: her gün UTC 00:00'dan sonra son 7 günün en zayıf 3 coinini SHORT'la
+    while True:
+        try:
+            gun = time.strftime("%Y-%m-%d", time.gmtime())
+            if ZS.get("gun") != gun and time.gmtime().tm_hour == 0 and time.gmtime().tm_min < 30:
+                tk = get("tickers") or []; kr = kripto_listesi()
+                ss = [x["symbol"] for x in tk if x["symbol"] in kr and ad(x["symbol"]) not in ESKI and float(x.get("usdtVolume") or 0) >= ZS_HAC]
+                def r7(s):
+                    m = mumlar(s, "1D", 9)
+                    if not m or len(m) < 9: return None
+                    return (s, m[-2][4] / m[-9][4] - 1, m[-1][4])
+                with ThreadPoolExecutor(6) as ex: R = sorted([x for x in ex.map(r7, ss) if x], key=lambda x: x[1])
+                ZS["gun"] = gun; ZS["liste"] = [[ad(s), round(g * 100, 1)] for s, g, c in R[:10]]
+                for s, g, c in R[:ZS_N]:
+                    if s in ZS["acik"]: log(f"↻ {ad(s)} zaten açık (7 günde {g * 100:+.0f}%)", ZS); continue
+                    if ZS["nakit"] < MJ * 1.1: log(f"✖️ {ad(s)} nakit yetmedi", ZS); continue
+                    ac(s, -1, D["fiyat"].get(s) or c, f"son 7 günün en zayıflarından ({g * 100:+.0f}%) · 48 sa tut", H=ZS, adim=9.0, saat=ZS_SAAT)
+                kaydet()
+        except Exception as e: print("zayıf hata", e, flush=True); traceback.print_exc()
+        time.sleep(60)
+
+def hl_dongu():                                                         # U12.0 🎲 · U12.1: limit emirle, %1 geri çekilmede gir
+    import random
+    bek = D.setdefault("hl_bek", {})
+    while True:
+        try:
+            tk = get("tickers") or []; fy = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}
+            for s, b in list(bek.items()):                              # bekleyen limit emirler
+                c_ = fy.get(s)
+                if c_ and c_ <= b["lim"] and len(HL["acik"]) < HL_MAX and s not in HL["acik"]:
+                    del bek[s]
+                    ac(s, 1, min(c_, b["lim"]), f"🎯 limit {b['lim']:g} doldu (%{HL_LIM*100:g} geri çekilme)", H=HL, stop=min(c_, b["lim"]) * (1 + KAYMA) * (1 - HL_SL), adim=HL_TP, saat=HL_SAAT)
+                    HL["acik"][s]["be"] = 1; HL["acik"][s]["kn"] = 0.15        # kağıt 15 $ → gerçek 10 $'da net +0,10 kilit fiyatı
+                elif time.time() - b["t"] > HL_LIM_SN: del bek[s]; log(f"⌛ {ad(s)} limit emir dolmadı, iptal", HL)
+            if len(HL["acik"]) + len(bek) < HL_MAX and HL["nakit"] >= MJ * 1.1:
+                kr = kripto_listesi()
+                dolu = set(HL["acik"]) | set(bek) | set(PS["acik"]) | set(PS["bek"]) | set(DL["acik"]) | set(HZ["acik"]) | set(gps.G["islem"])
+                ad_ = [x for x in tk if x["symbol"] in kr and ad(x["symbol"]) not in ESKI and float(x.get("usdtVolume") or 0) >= MIN_HAC
+                       and x["symbol"] not in dolu and time.time() - HL["son_kapanis"].get(x["symbol"], 0) >= 3600]
+                ad_.sort(key=lambda x: -float(x.get("usdtVolume") or 0)); ad_ = ad_[:100]
+                if ad_:
+                    x = random.choice(ad_); s = x["symbol"]; lim = float(x["lastPr"]) * (1 - HL_LIM)
+                    bek[s] = {"lim": lim, "t": time.time()}; log(f"🎯 {ad(s)} limit LONG emri {lim:g} (şu an %{HL_LIM*100:g} yukarıda, 30 dk geçerli)", HL)
+            D["hl_bek_g"] = [{"s": ad(s), "lim": b["lim"], "c": fy.get(s), "kalan": int(HL_LIM_SN - (time.time() - b["t"]))} for s, b in bek.items()]
+        except Exception as e: print("hl hata", e, flush=True); traceback.print_exc()
+        time.sleep(10)
+
+def hizli_dongu():                                                      # U10.1 ⚡: 5 dk mumlarla hızlı dip long (kağıt)
+    son = 0
+    while True:
+        try:
+            b = int((time.time() - 5) // 300)
+            if b != son:
+                son = b; tk = get("tickers") or []; kr = kripto_listesi(); hz = []
+                ad_ = [x for x in tk if x["symbol"] in kr and ad(x["symbol"]) not in ESKI and float(x.get("usdtVolume") or 0) >= MIN_HAC and float(x.get("change24h") or 0) <= -HZ_DUS]
+                ad_.sort(key=lambda x: float(x.get("change24h") or 0)); ss = [x["symbol"] for x in ad_[:40]]
+                def m5(s):
+                    m = mumlar(s, "5m", 300)
+                    if m and m[-1][0] + 300_000 > time.time() * 1000: m = m[:-1]
+                    return m
+                with ThreadPoolExecutor(6) as ex: MM = dict(zip(ss, ex.map(m5, ss)))
+                for s in ss:
+                    m = MM.get(s)
+                    if not m or len(m) < 292: continue
+                    C = [x[4] for x in m]; L_ = [x[3] for x in m]; H_ = [x[2] for x in m]; O = [x[1] for x in m]; V_ = [x[5] for x in m[-288:]]
+                    d24 = C[-1] / C[-289] - 1; yenidip = min(L_[-3:]) <= min(L_[-291:-3]); don = C[-1] > O[-1] and C[-2] > O[-2] and C[-1] > H_[-2]   # U10.3: iki yeşil mum
+                    hacx = max(V_[-3:]) / (sum(V_) / len(V_)) if sum(V_) > 0 else 0
+                    hz.append({"s": ad(s), "c": C[-1], "d24": round(d24 * 100, 1), "dip": yenidip, "don": don, "hx": round(hacx, 1), "uygun": d24 <= -HZ_DUS and yenidip and hacx >= HZ_HAC, "spark": C[-288::12]})
+                    if d24 <= -HZ_DUS and yenidip and don and hacx >= HZ_HAC and s not in HZ["acik"] and time.time() - HZ["son_kapanis"].get(s, 0) >= HZ_BEKLE:
+                        if len(HZ["acik"]) < HZ_MAX and HZ["nakit"] >= MJ * 1.1:
+                            c_ = D["fiyat"].get(s) or C[-1]
+                            st_ = min(max(min(L_[-6:]) * 0.995, c_ * (1 - 0.04)), c_ * (1 - 0.025))   # U10.3: dibin %0,5 altı, %2,5–4 arası
+                            ac(s, 1, c_, f"24 sa'te {d24 * 100:+.0f}% · hacim {hacx:.1f}x · 5 dk 2 yeşil mum · stop dip altı %{(1 - st_ / c_) * 100:.1f}", H=HZ, stop=st_, adim=HZ_TP, saat=HZ_SAAT); HZ["acik"][s]["be"] = 1; HZ["acik"][s]["kn"] = 0.10
+                        else: log(f"✖️ {ad(s)} sinyal ama en çok {HZ_MAX} işlem dolu", HZ)
+                D["hz_izle"] = sorted(hz, key=lambda x: x["d24"])[:15]; D["hz_t"] = int(time.time())
+        except Exception as e: print("hızlı hata", e, flush=True); traceback.print_exc()
+        time.sleep(5)
+
+def genislik_dongu():                                                   # U5.2: piyasa genişliği — 7 günlük ortalamasının üstündeki altcoin oranı, saatte bir
+    while True:
+        try:
+            ss = [s for s in kripto_listesi() if s.endswith("USDT") and ad(s) not in ESKI]
+            def ust(s):
+                m = mumlar(s, "4H", 42)
+                if not m or len(m) < 34: return None
+                return m[-1][4] > sum(x[4] for x in m) / len(m)
+            with ThreadPoolExecutor(6) as ex: R = [x for x in ex.map(ust, ss) if x is not None]
+            if len(R) >= 100: D["genislik"] = round(sum(R) / len(R), 3); D["genislik_t"] = int(time.time()); D["genislik_n"] = len(R)
+        except Exception as e: print("genişlik hata", e, flush=True)
+        time.sleep(3600)
+
+if __name__ == "__main__":
+    threading.Thread(target=dongu, daemon=True).start()
+    threading.Thread(target=genislik_dongu, daemon=True).start()
+    threading.Thread(target=hl_dongu, daemon=True).start()              # U12.0 🎲
+    # threading.Thread(target=hizli_dongu, daemon=True).start()  # U13.0: ⚡ kapalı          # U10.1 ⚡        # U9.1: Pompa Sonu filtresi
+    ghl.basla(HL, KLASOR)                                               # U12.0: 💵 🎲 Sürekli Long gerçek (1 USDT × 10x, −3 $'da durur)
+    ghz.basla(HZ, KLASOR)                                               # U11.0: 💵 ⚡ Hızlı Dip gerçek (3 USDT × 5x, en çok 3)
+    gps.basla(PS, KLASOR)                                               # U9.1: 🎈 Pompa Sonu gerçek (3 USDT × 2x)
+    gercek.basla(DL, KLASOR)                                            # U9.0: gerçek ikiz artık Dipten Long                                            # U7.0
+    ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "8080"))), Panel).serve_forever()

@@ -1,6 +1,6 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gerçek Hesap</title>
 <style>
-/* U13.1 (05.12): açık işlemlerde TP merdiveni (✓ geçenler, sarı sıradaki) · U13.0 (05.12): Sadık "kağıdı kaldır, gerçek kalsın" — sadece gerçek Bitget hesabı */
+/* U14.0 (11.12): gerçek para 🕯️ Uzun Fitil · U13.1 (05.12): açık işlemlerde TP merdiveni (✓ geçenler, sarı sıradaki) · U13.0 (05.12): Sadık "kağıdı kaldır, gerçek kalsın" — sadece gerçek Bitget hesabı */
 :root{--bg:#0a0b0f;--k1:#12141b;--c:#232735;--y:#eef1f7;--s:#7d8597;--g:#00c087;--r:#f6465d;--sari:#f0b90b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--y);font:14px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif}
 .w{max-width:440px;margin:auto;padding:14px 16px 40px}
@@ -25,7 +25,7 @@ button{background:#f6465d22;color:var(--r);border:1px solid #f6465d55;border-rad
 <div class="u" id="hata"></div>
 <div class="kasa"><div class="b">Bitget bakiye (USDT)</div><div class="n" id="bak">–</div><div class="alt"><span id="acpnl"></span><span id="topz"></span><span id="ver"></span></div></div>
 <h2>💼 Açık işlemler <small id="acn"></small></h2><div id="poz"></div>
-<h2>🎯 Bekleyen limit emirler <small>fiyat %1 inince LONG</small></h2><div id="bek"></div>
+<div id="bekk"><h2>🎯 Bekleyen limit emirler</h2><div id="bek"></div></div>
 <h2>📒 Kapanan işlemler</h2><div id="kap"></div>
 <h2>🧾 Kayıt</h2><div class="log" id="log"></div>
 <div class="kural" id="kural"></div>
@@ -35,11 +35,11 @@ const sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm'
 async function gkapat(s){const sf=prompt(s+' gerçek işlemi kapatılsın mı? İşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/kapat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
 async function yenile(){try{
 const d=await(await fetch('api',{cache:'no-store'})).json();
-const M=['gercek_hl','gercek_ps','gercek_hz','gercek'].map(k=>d[k]).filter(Boolean);
+const M=['gercek_ft','gercek_hl','gercek_ps','gercek_hz','gercek'].map(k=>d[k]).filter(Boolean);
 const A=M[0]||{};
 const BK=M.map(g=>g.bakiye).find(v=>v!=null);$('bak').textContent=BK!=null?f(BK,2):'okunuyor…';
 const P=[].concat(...M.map(g=>(g.P||[]).map(x=>Object.assign({bot:g.bot,lev:g.lev,mj:g.mj},x))));
-const KP={};(d.hl&&d.hl.P||[]).forEach(q=>KP[q.s]=q);
+const KP={};(d.hl&&d.hl.P||[]).forEach(q=>KP[q.s]=q);(d.ft&&d.ft.P||[]).forEach(q=>KP[q.s]=Object.assign({},q,{tp:[q.giris*1.04],tik:0}));
 const acp=P.reduce((a,x)=>a+(x.pnl||0),0);
 const K=[].concat(...M.map(g=>(g.son||[]).map(x=>Object.assign({bot:g.bot},x)))).sort((a,b)=>b.tk-a.tk);
 const tz=K.reduce((a,x)=>a+(x.pnl||0),0);
@@ -54,12 +54,12 @@ return `<div class="kart"><div class="sat"><div><b>${x.s}</b> <span class="${x.y
 <div class="k">${x.borsa===undefined?'':x.borsa&&x.borsa.length?'<span class="art">✅ Borsada '+x.borsa.map(o=>(o.tur=='pos_loss'||o.tur=='loss_plan'?'SL':o.tur=='pos_profit'||o.tur=='profit_plan'?'TP':o.tur)+' '+fy(o.fiyat)).join(' · ')+'</span>':'<b class="eks">⚠️ Borsada SL emri görünmüyor</b>'}</div><div class="k">giriş ${fy(x.giris)} → şimdi ${x.fiyat?fy(x.fiyat):'–'} · ${st} · ${sure(x.t)}</div>
 ${(()=>{const q=KP[x.s];if(!q||!q.tp)return '';const n=q.tik||0;return `<div class="tp">`+q.tp.map((v,i)=>`<i class="${i<n?'ok':i==n?'sn':''}">TP${i+1} ${fy(v)}${i<n?' ✓':''}</i>`).join('')+`</div>`+(n?`<div class="k art">🔒 TP${n} geçti — stop kâra çekildi</div>`:'')})()}
 <div class="sat k"><span>${x.bot}</span><button onclick="gkapat('${x.s}')">✋ Kapat</button></div></div>`}).join('')||'<div class="bos">Açık gerçek işlem yok</div>';
-$('bek').innerHTML=(d.hl_bek||[]).map(x=>`<div class="kart"><div class="sat"><b>${x.s}</b><span>limit ${fy(x.lim)}</span></div><div class="k">şimdi ${x.c?fy(x.c):'–'} · ${Math.max(0,Math.round(x.kalan/60))} dk kaldı</div></div>`).join('')||'<div class="bos">Bekleyen emir yok</div>';
+$('bekk').style.display=(d.hl_bek||[]).length?'':'none';$('bek').innerHTML=(d.hl_bek||[]).map(x=>`<div class="kart"><div class="sat"><b>${x.s}</b><span>limit ${fy(x.lim)}</span></div><div class="k">şimdi ${x.c?fy(x.c):'–'} · ${Math.max(0,Math.round(x.kalan/60))} dk kaldı</div></div>`).join('')||'<div class="bos">Bekleyen emir yok</div>';
 $('kap').innerHTML=K.slice(0,30).map(x=>`<div class="kart"><div class="sat"><b>${x.s}</b><b class="${(x.pnl||0)>=0?'art':'eks'}">${x.pnl!=null?sg(x.pnl,3)+' $':'?'}</b></div><div class="k">${sa(x.tk)} · ${x.neden} · ${x.bot}</div></div>`).join('')||'<div class="bos">Henüz kapanan yok</div>';
 const L=[].concat(...M.map(g=>g.log||[])).sort((a,b)=>b[0]-a[0]).slice(0,25);
 $('log').innerHTML=L.map(l=>`<div>${sa(l[0])} · ${l[1]}</div>`).join('')||'—';
-const k=d.hl_kural||{};
-$('kural').innerHTML=`<b>🎲 Sürekli Long</b> — hacimli ilk 100 altcoinden rastgele seçer, fiyatın %${k.lim||1} altına limit koyar (30 dk), dolunca LONG. ${A.mj||1} USDT × ${A.lev||10}x izole, en çok ${A.maxg||4} işlem. Stop %${k.sl||5} (borsada), TP %${k.tp||5} merdiveni: ilk TP'de net +0,10 $ kilit, sonra iz. En çok ${(k.saat||168)/24} gün. Toplam zarar ${A.sinir||-3} USDT'ye gelince durur (şu an ${sg(A.zarar||0,3)} $).`;
+const k=d.hl_kural||{},f=d.ft_kural||{};
+$('kural').innerHTML=`<b>🕯️ Uzun Fitil (U14.0, gerçek para)</b> — her 5 dk mumda bakar: alt fitil ≥%${f.fitil||3}, kapanış mumun üst 1/3'ünde, hacim ≥${f.hac||3}x → LONG. Stop fitilin altında, TP sabit %${f.tp||4} (tek seferde kapanır), en çok ${f.saat||6} saat, en çok ${f.max||4} işlem. 1 USDT × 10x izole, toplam −3 USDT'de durur.<br><br><span style="opacity:.7">Eski: 🎲 Sürekli Long</b> — hacimli ilk 100 altcoinden rastgele seçer, fiyatın %${k.lim||1} altına limit koyar (30 dk), dolunca LONG. ${A.mj||1} USDT × ${A.lev||10}x izole, en çok ${A.maxg||4} işlem. Stop %${k.sl||5} (borsada), TP %${k.tp||5} merdiveni: ilk TP'de net +0,10 $ kilit, sonra iz. En çok ${(k.saat||168)/24} gün. — yeni işlem açmıyor, açıkları kapanana kadar yönetiliyor.</span>`;
 }catch(e){$('dur').textContent='🔴 bağlantı yok'}}
 yenile();setInterval(yenile,5000);
 </script></body></html>

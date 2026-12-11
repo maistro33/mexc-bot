@@ -1,4 +1,8 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U14.0: Sadık 11.12 20:18 "fitile geç, o mantık çok iyi": 💵 GERÇEK PARA 🕯️ UZUN FİTİL'e geçti (kağıt deneme C hesabının aynısı, kağıtta
+#       11.12: 25 işlem 18 kâr +3,83 $; lab 30 gün +3,9). Kural: son kapanan 5 dk mumda alt fitil ≥%3, kapanış mumun üst 1/3'ünde, hacim ≥3× (24 sa ort.)
+#       → LONG; stop fitil dibinin %0,2 altı (en az %1, en çok %10), TP sabit %4 (tek seferde kapanır), en çok 6 sa, en çok 4. Gerçek ghf: 1 USDT × 10x
+#       izole (tasfiye ~%9,5 > stop ≤%10 → STOP_MAX %9), toplam −3 USDT'de durur. 🎲 Sürekli Long gerçekte ve kağıtta yeni işlem açmaz (açıklar kapanana kadar yönetilir).
 # U13.1: Sadık 05.12 21:58 "TP'leri de göstersin eskisi gibi": gerçek panelde her açık işlemin TP merdiveni (geçenler ✓).
 # U13.0: Sadık 05.12 21:45 "kağıdı kaldır, gerçek kalsın, karıştırıyorum": panel artık SADECE gerçek hesabı gösterir (eski panel arsiv/panel_U12.1.html).
 #       Sadece-kağıt botlar durdu: Dipten Long, Hızlı, Pompa Sonu yeni sinyal üretmez (açık kağıt işlemleri kapanana kadar yönetilir).
@@ -99,11 +103,16 @@ _sl = importlib.util.spec_from_file_location("gercek_hl", os.path.join(os.path.d
 ghl = importlib.util.module_from_spec(_sl); _sl.loader.exec_module(ghl)   # U12.0: 🎲 Sürekli Long gerçek ikizi
 ghl.BOT, ghl.DOSYA_AD, ghl.BOT_AD = "HL", "gercek_hl.json", "🎲 Sürekli Long"
 ghl.MJ, ghl.LEV, ghl.MAXG, ghl.STOP_MAX, ghl.ZARAR_SINIR = 1.0, 10, 4, 0.05, -3.0   # 10x tasfiye ~%9,5 > stop %5
+_sf = importlib.util.spec_from_file_location("gercek_ft", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
+ghf = importlib.util.module_from_spec(_sf); _sf.loader.exec_module(ghf)   # U14.0: 🕯️ Uzun Fitil gerçek ikizi
+ghf.BOT, ghf.DOSYA_AD, ghf.BOT_AD = "FT", "gercek_ft.json", "🕯️ Uzun Fitil"
+ghf.MJ, ghf.LEV, ghf.MAXG, ghf.STOP_MAX, ghf.ZARAR_SINIR = 1.0, 10, 4, 0.09, -3.0   # 10x tasfiye ~%9,5 → borsa stopu en çok %9
+ghl.DURDUR = True                                                       # U14.0: 🎲 gerçekte yeni işlem yok
 ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U13.1 (05.12 22:10)"
+V = "U14.0 (11.12 20:40)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -123,6 +132,9 @@ UCLU_DUR = True                                                         # U4.3: 
 PS = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U5.0: 🎈 Pompa Sonu
 PS_POMP, PS_KIR, PS_ADIM, PS_SAAT, PS_BEKLE, PS_UZAK, PS_GEN = 0.60, 16, 0.05, 48, 86400, 0.35, 0.50   # 3 günde %60+ pompa · 4 sa dip kırılımı · TP adımı %5 · 48 sa · coin başına 24 sa bekleme
 DL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U9.0: 🟢 Dipten Long
+FT = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U14.0: 🕯️ Uzun Fitil
+FT_FITIL, FT_HAC, FT_TP, FT_SAAT, FT_MAX = 0.03, 3.0, 0.04, 6, 4
+HL_AKTIF = False                                                        # U14.0: 🎲 yeni işlem açmaz
 HL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U12.0: 🎲 Sürekli Long
 HL_MAX, HL_SL, HL_TP, HL_SAAT = 4, 0.05, 0.05, 168
 HL_LIM, HL_LIM_SN = 0.01, 1800                                        # U12.1: limit %1 aşağıda, 30 dk
@@ -150,19 +162,19 @@ def get(yol, **q):
 def log(m, H=None):
     H = S if H is None else H
     with KIL: H["log"].append([int(time.time()), m]); del H["log"][:-200]
-    print(("🧪 " if H is SEN else "🇯🇵 " if H is BNF else "🎈 " if H is PS else "📉 " if H is ZS else "🟢 " if H is DL else "⚡ " if H is HZ else "🎲 " if H is HL else "") + m, flush=True)
+    print(("🧪 " if H is SEN else "🇯🇵 " if H is BNF else "🎈 " if H is PS else "📉 " if H is ZS else "🟢 " if H is DL else "⚡ " if H is HZ else "🎲 " if H is HL else "🕯️ " if H is FT else "") + m, flush=True)
 
 def kaydet():
     with KIL:
         tmp = DOSYA + ".tmp"
-        with open(tmp, "w") as f: json.dump(dict(S, sen=SEN, bnf=BNF, ps=PS, zs=ZS, dl=DL, hz=HZ, hl=HL), f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
+        with open(tmp, "w") as f: json.dump(dict(S, sen=SEN, bnf=BNF, ps=PS, zs=ZS, dl=DL, hz=HZ, hl=HL, ft=FT), f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, DOSYA)
 
 def yukle():
     try:
         d = json.load(open(DOSYA))
         if d.get("v") == 1:
-            BNF.update(d.pop("bnf", None) or {}); PS.update(d.pop("ps", None) or {}); ZS.update(d.pop("zs", None) or {}); DL.update(d.pop("dl", None) or {}); HZ.update(d.pop("hz", None) or {}); HL.update(d.pop("hl", None) or {})
+            BNF.update(d.pop("bnf", None) or {}); PS.update(d.pop("ps", None) or {}); ZS.update(d.pop("zs", None) or {}); DL.update(d.pop("dl", None) or {}); HZ.update(d.pop("hz", None) or {}); HL.update(d.pop("hl", None) or {}); FT.update(d.pop("ft", None) or {})
             if "sen" in d: SEN.update(d.pop("sen") or {})
             else: SEN["bek"] = json.loads(json.dumps(d.get("bek", {})))   # U3.0 ilk açılış: Üçlü'nün bekleyen limitleriyle başla (adil karşılaştırma)
             S.update(d)
@@ -415,7 +427,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_ft=ghf.veri(), ft=hesap_veri(FT), ft_kural={"fitil": FT_FITIL * 100, "hac": FT_HAC, "tp": FT_TP * 100, "saat": FT_SAAT, "max": FT_MAX}, gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -438,7 +450,7 @@ class Panel(BaseHTTPRequestHandler):
             ok, m = gercek.sifre_dogru(j.get("sifre"))
             s_ = str(j.get("s", ""))[:20]
             sm = s_.upper() + "USDT"
-            if ok: ok, m = (ghl if sm in ghl.G["islem"] else ghz if sm in ghz.G["islem"] else gps if sm in gps.G["islem"] else gercek).kapat(s_)
+            if ok: ok, m = (ghf if sm in ghf.G["islem"] else ghl if sm in ghl.G["islem"] else ghz if sm in ghz.G["islem"] else gps if sm in gps.G["islem"] else gercek).kapat(s_)
         except Exception as e: ok, m = False, "Hata: " + str(e)[:80]
         b = json.dumps({"ok": ok, "m": m}, ensure_ascii=False).encode()
         self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(b)
@@ -477,6 +489,7 @@ def hl_dongu():                                                         # U12.0 
     import random
     bek = D.setdefault("hl_bek", {})
     while True:
+        if not HL_AKTIF: bek.clear(); D["hl_bek_g"] = []; time.sleep(10); continue   # U14.0
         try:
             tk = get("tickers") or []; fy = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}
             for s, b in list(bek.items()):                              # bekleyen limit emirler
@@ -498,6 +511,38 @@ def hl_dongu():                                                         # U12.0 
             D["hl_bek_g"] = [{"s": ad(s), "lim": b["lim"], "c": fy.get(s), "kalan": int(HL_LIM_SN - (time.time() - b["t"]))} for s, b in bek.items()]
         except Exception as e: print("hl hata", e, flush=True); traceback.print_exc()
         time.sleep(10)
+
+def ft_dongu():                                                         # U14.0 🕯️: uzun alt fitil → LONG, sabit TP %4, 6 sa
+    son5 = 0
+    while True:
+        try:
+            tk = get("tickers") or []; fy = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}
+            for s, q in list(FT["acik"].items()):                       # yönet (her 5 sn)
+                c = fy.get(s)
+                if not c: continue
+                if c <= q["stop"]: kapat(s, c * (1 - KAYMA), "⛔ stop", H=FT)
+                elif c >= q["giris"] * (1 + FT_TP): kapat(s, c, f"🎯 TP %{FT_TP*100:g}", H=FT)
+                elif time.time() - q["t"] > FT_SAAT * 3600: kapat(s, c * (1 - KAYMA), "⌛ 6 sa doldu", H=FT)
+            b5 = int((time.time() - 8) // 300)
+            if b5 != son5 and len(FT["acik"]) < FT_MAX:
+                son5 = b5; kr = kripto_listesi()
+                dolu = set(FT["acik"]) | set(ghl.G["islem"]) | set(gps.G["islem"]) | set(gercek.G["islem"])
+                ss = [x for x in tk if x["symbol"] in kr and ad(x["symbol"]) not in ESKI and float(x.get("usdtVolume") or 0) >= MIN_HAC and x["symbol"] not in dolu]
+                ss.sort(key=lambda x: -float(x.get("usdtVolume") or 0))
+                for x in ss[:150]:
+                    s = x["symbol"]
+                    if len(FT["acik"]) >= FT_MAX: break
+                    if time.time() - FT["son_kapanis"].get(s, 0) < 300: continue
+                    m = mumlar(s, "5m", 300)
+                    if not m or len(m) < 250: continue
+                    if m[-1][0] + 300_000 > time.time() * 1000: m = m[:-1]
+                    _, o, hh, l, c, v = m[-1]; ort = sum(r[5] for r in m[-288:]) / len(m[-288:])
+                    if c > 0 and hh > l and ort > 0 and (min(o, c) - l) / c >= FT_FITIL and (c - l) >= 0.66 * (hh - l) and v >= FT_HAC * ort:
+                        fyat = fy.get(s) or c; g_ = fyat * (1 + KAYMA)
+                        st = max(min(l * 0.998, g_ * 0.99), g_ * 0.90)
+                        ac(s, 1, fyat, f"🕯️ alt fitil %{(min(o, c) - l) / c * 100:.1f} · hacim {v / ort:.1f}x · TP %4", H=FT, stop=st, adim=9, saat=FT_SAAT)
+        except Exception as e: print("ft hata", e, flush=True); traceback.print_exc()
+        time.sleep(5)
 
 def hizli_dongu():                                                      # U10.1 ⚡: 5 dk mumlarla hızlı dip long (kağıt)
     son = 0
@@ -548,6 +593,8 @@ if __name__ == "__main__":
     threading.Thread(target=genislik_dongu, daemon=True).start()
     threading.Thread(target=hl_dongu, daemon=True).start()              # U12.0 🎲
     # threading.Thread(target=hizli_dongu, daemon=True).start()  # U13.0: ⚡ kapalı          # U10.1 ⚡        # U9.1: Pompa Sonu filtresi
+    threading.Thread(target=ft_dongu, daemon=True).start()              # U14.0 🕯️
+    ghf.basla(FT, KLASOR)                                               # U14.0: 💵 🕯️ Uzun Fitil gerçek (1 USDT × 10x, −3 $'da durur)
     ghl.basla(HL, KLASOR)                                               # U12.0: 💵 🎲 Sürekli Long gerçek (1 USDT × 10x, −3 $'da durur)
     ghz.basla(HZ, KLASOR)                                               # U11.0: 💵 ⚡ Hızlı Dip gerçek (3 USDT × 5x, en çok 3)
     gps.basla(PS, KLASOR)                                               # U9.1: 🎈 Pompa Sonu gerçek (3 USDT × 2x)
