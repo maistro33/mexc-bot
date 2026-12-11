@@ -4,12 +4,14 @@
 #   Kurallar (gerçek Sürekli Long'la aynı): hacimli ilk 100 altcoinden rastgele seç → fiyatın %1 altına limit (30 dk) → dolunca LONG
 #   1 USDT × 10x (10 $ işlem), stop %5, TP merdiveni %5 (TP1'de net +0,10 $ kilit, sonra bir önceki TP'ye iz), en çok 7 gün, en çok 4 işlem.
 # K1.1 (07.12): HATA — hisse/emtia (RWA) kontratları da seçiliyordu (SKUU, MU, KORU, …HKD); ana bot gibi sadece kripto (isRwa≠YES, normal) seçer.
+# K1.3 (11.12, Sadık "ekle, sonra sıfırla"): 4. hesap 🎲✅ TEYİTLİ — Filtresiz'in aynısı, ama %1 limit dolunca hemen girmez; sonraki 5 dk mumlardan
+#       biri YEŞİL kapanıp önceki 5 dk mumun tepesini geçerse LONG (1 sa içinde; fiyat limitin %5 altına inerse vazgeçer). Tüm sayaçlar sıfırlandı.
 # K1.2 (08.12, Sadık "ekle"): 3. hesap 🕯️ UZUN FİTİL — 5 dk mumda alt fitil ≥%3, kapanış mumun üst 1/3'ünde, hacim ≥3× (24 sa ort.) → LONG;
 #       stop fitil dibinin %0,2 altı (en az %1, en çok %10), TP sabit %4, en çok 6 sa, en çok 4. Lab 30 gün: +3,9 $ (2/3 dönem artı, az örnek).
 # Lab (30 gün 5 dk, 3 tohum ort.): filtresiz 0,0 $ · BTC>EMA72sa +4,3 $ (az örnek, kesin değil).
 import os, json, time, random, threading, traceback, requests
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-KV = "K1.2 (08.12)"
+KV = "K1.3 (11.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -17,7 +19,8 @@ ESKI = {"BTC", "ETH", "XRP", "ADA", "DOGE", "TRX", "LTC", "BCH", "BNB", "XLM", "
         "FIL", "NEAR", "SOL", "HBAR", "AAVE", "QNT", "ALGO", "VET", "ICP", "EOS", "XTZ", "THETA", "MKR", "AXS", "SAND", "MANA"}
 KL = os.getenv("DATA_DIR") or ("/data" if os.path.isdir("/data") else ".")
 DOSYA = os.path.join(KL, "kagit_btc.json")
-H = {k: {"ad": a, "acik": {}, "bek": {}, "gecmis": [], "son_k": {}} for k, a in (("A", "🎲 Filtresiz"), ("B", "₿ BTC filtreli"), ("C", "🕯️ Uzun fitil"))}
+H = {k: {"ad": a, "acik": {}, "bek": {}, "gecmis": [], "son_k": {}} for k, a in (("A", "🎲 Filtresiz"), ("B", "₿ BTC filtreli"), ("C", "🕯️ Uzun fitil"), ("D", "🎲✅ Teyitli"))}
+H["D"]["teyit"] = {}
 X = {"btc": None, "ema": None, "fy": {}, "t0": int(time.time()), "log": [], "hata": None}
 KIL = threading.Lock()
 
@@ -37,12 +40,13 @@ def log(t):
     X["log"].append([int(time.time()), t]); X["log"] = X["log"][-60:]
 def kaydet():
     try:
-        with open(DOSYA + ".tmp", "w") as f: json.dump({"H": H, "t0": X["t0"], "log": X["log"]}, f)
+        with open(DOSYA + ".tmp", "w") as f: json.dump({"kv": KV, "H": H, "t0": X["t0"], "log": X["log"]}, f)
         os.replace(DOSYA + ".tmp", DOSYA)
     except Exception as e: X["hata"] = "kayıt: " + str(e)[:80]
 def yukle():
     try:
         with open(DOSYA) as f: d = json.load(f)
+        if d.get("kv") != KV: log("🔄 sayaçlar sıfırlandı (yeni sürüm)"); return    # K1.3: sürüm değişince sıfırdan
         for k in H: H[k].update(d["H"].get(k, {}))
         X["t0"] = d.get("t0", X["t0"]); X["log"] = d.get("log", [])
     except Exception: pass
@@ -83,17 +87,20 @@ def adim():
             elif time.time() - q["t"] > SAAT * 3600: kapat(h, s, c * (1 - KAY), "⌛ süre")
         for s, b in list(h["bek"].items()):                            # limit emirler
             c = fy.get(s)
-            if c and c <= b["lim"] and len(h["acik"]) < MAX:
+            if c and c <= b["lim"] and k == "D":                         # K1.3: teyit beklemeye al
+                del h["bek"][s]; h["teyit"][s] = {"lim": b["lim"], "t": time.time()}
+                log(f"{h['ad']} · ⏳ {ad(s)} limit {b['lim']:g} doldu → yeşil 5 dk mum bekleniyor")
+            elif c and c <= b["lim"] and len(h["acik"]) < MAX:
                 del h["bek"][s]; g = min(c, b["lim"]) * (1 + KAY)
                 h["acik"][s] = {"g": g, "st": g * (1 - SL), "t": int(time.time()), "tik": 0}
                 log(f"{h['ad']} · ✅ {ad(s)} LONG @ {g:g}")
             elif time.time() - b["t"] > LIM_SN: del h["bek"][s]
         if k == "C": continue
-        izin = k == "A" or (X["btc"] and X["ema"] and X["btc"] > X["ema"])
-        if izin and len(h["acik"]) + len(h["bek"]) < MAX:
+        izin = k in ("A", "D") or (X["btc"] and X["ema"] and X["btc"] > X["ema"])
+        if izin and len(h["acik"]) + len(h["bek"]) + len(h.get("teyit", {})) < MAX:
             kr = kripto()
             ad_ = [x for x in tk if x["symbol"] in kr and ad(x["symbol"]) not in ESKI and float(x.get("usdtVolume") or 0) >= MIN_HAC
-                   and x["symbol"] not in h["acik"] and x["symbol"] not in h["bek"] and time.time() - h["son_k"].get(x["symbol"], 0) >= 3600]
+                   and x["symbol"] not in h["acik"] and x["symbol"] not in h["bek"] and x["symbol"] not in h.get("teyit", {}) and time.time() - h["son_k"].get(x["symbol"], 0) >= 3600]
             ad_.sort(key=lambda x: -float(x.get("usdtVolume") or 0)); ad_ = ad_[:100]
             if ad_:
                 x = random.choice(ad_); h["bek"][x["symbol"]] = {"lim": float(x["lastPr"]) * (1 - LIM), "t": time.time()}
@@ -121,6 +128,24 @@ def fitil_tara():                                                       # K1.2: 
             with KIL: h["acik"][s] = {"g": g, "st": st, "t": int(time.time()), "tik": 0}
             log(f"{h['ad']} · ✅ {ad(s)} LONG @ {g:g} (fitil %{(min(o, c) - l) / c * 100:.1f}, hacim {v / ort:.1f}x)")
 
+def teyit_kontrol():                                                    # K1.3: 🎲✅ — yeşil 5 dk mum teyidi
+    h = H["D"]
+    for s, b in list(h["teyit"].items()):
+        c = X["fy"].get(s)
+        if (c and c < b["lim"] * 0.95) or time.time() - b["t"] > 3600:
+            with KIL: h["teyit"].pop(s, None); h["son_k"][s] = time.time()
+            log(f"{h['ad']} · ✖️ {ad(s)} teyit gelmedi, vazgeçildi"); continue
+        m = get("candles", symbol=s, granularity="5m", limit="5")
+        if not m: continue
+        m = sorted(m, key=lambda r: int(r[0]))
+        if int(m[-1][0]) + 300_000 > time.time() * 1000: m = m[:-1]
+        if len(m) < 2 or int(m[-1][0]) < b["t"] * 1000 - 300_000: continue
+        o1, c1, h0 = float(m[-1][1]), float(m[-1][4]), float(m[-2][2])
+        if c1 > o1 and c1 > h0 and len(h["acik"]) < MAX:
+            g = (c or c1) * (1 + KAY)
+            with KIL: h["teyit"].pop(s, None); h["acik"][s] = {"g": g, "st": g * (1 - SL), "t": int(time.time()), "tik": 0}
+            log(f"{h['ad']} · ✅ {ad(s)} LONG @ {g:g} (yeşil 5 dk teyit)")
+
 def dongu():
     yukle(); log(f"🧪 Kağıt deneme botu {KV} başladı"); son = 0; son5 = 0
     while True:
@@ -130,7 +155,7 @@ def dongu():
             if b5 != son5:
                 son5 = b5
                 try:
-                    fitil_tara()
+                    fitil_tara(); teyit_kontrol()
                 except Exception as e: X["hata"] = "fitil: " + str(e)[:100]
             with KIL: adim(); kaydet()
             X["hata"] = None
@@ -144,19 +169,19 @@ def veri():
         for s, q in h["acik"].items():
             c = X["fy"].get(s) or q["g"]; P.append({"s": ad(s), "g": q["g"], "c": c, "st": q["st"], "tik": q.get("tik", 0), "pnl": round(NOT * (c / q["g"] - 1) - NOT * GTK, 3), "t": q["t"]})
         o["H"][k] = {"ad": h["ad"], "n": len(g), "kaz": sum(1 for x in g if x["pnl"] > 0), "top": round(sum(x["pnl"] for x in g), 3), "acik_pnl": round(sum(p["pnl"] for p in P), 3),
-                     "P": P, "bek": [{"s": ad(s), "lim": b["lim"]} for s, b in h["bek"].items()], "son": g[-15:][::-1]}
+                     "P": P, "bek": [{"s": ad(s), "lim": b["lim"]} for s, b in h["bek"].items()] + [{"s": ad(s) + " ⏳", "lim": b["lim"]} for s, b in h.get("teyit", {}).items()], "son": g[-15:][::-1]}
     return o
 
 SAYFA = """<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kağıt Deneme</title>
 <style>body{margin:0;background:#0a0b0f;color:#eef1f7;font:14px/1.45 system-ui}.w{max-width:440px;margin:auto;padding:14px 16px 40px}.k{background:#12141b;border:1px solid #232735;border-radius:14px;padding:12px 14px;margin:8px 0}
-.g{color:#00c087}.r{color:#f6465d}.s{color:#7d8597;font-size:12px}h1{font-size:19px}h2{font-size:15px;margin:18px 0 6px}.ust{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.n{font:800 22px system-ui}</style></head>
-<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. Aynı kurallar; ₿ sadece BTC 72 saatlik ortalamanın üstündeyken yeni işlem açar.</div>
+.g{color:#00c087}.r{color:#f6465d}.s{color:#7d8597;font-size:12px}h1{font-size:19px}h2{font-size:15px;margin:18px 0 6px}.ust{display:grid;grid-template-columns:1fr 1fr;gap:8px}.n{font:800 22px system-ui}</style></head>
+<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. 🎲 rastgele long · ₿ aynısı ama sadece BTC 72 sa ortalamanın üstündeyken · 🕯️ uzun alt fitil dönüşü · 🎲✅ rastgele ama limit dolunca yeşil 5 dk mum teyidi bekler.</div>
 <div class=k id=rej></div><div class=ust id=ust></div><div id=det></div><h2>Kayıt</h2><div class="k s" id=log></div></div>
 <script>const f=(x,d=3)=>(x>0?'+':'')+Number(x).toFixed(d),c=x=>x>=0?'g':'r',sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 async function y(){try{const d=await(await fetch('api',{cache:'no-store'})).json();v.textContent=d.v;
 rej.innerHTML=d.btc?`BTC ${d.btc.toFixed(0)} · EMA72sa ${d.ema.toFixed(0)} → ${d.rejim?'<b class=g>₿ filtre AÇIK (yeni işlem açar)</b>':'<b class=r>₿ filtre KAPALI (yeni işlem açmaz)</b>'}`:'BTC okunuyor…';
-ust.innerHTML=['A','B','C'].map(k=>{const h=d.H[k];return `<div class=k><div class=s>${h.ad}</div><div class="n ${c(h.top)}">${f(h.top,2)} $</div><div class=s>${h.n} kapanan · ${h.kaz} kâr<br>açık ${h.P.length}: <span class=${c(h.acik_pnl)}>${f(h.acik_pnl,2)}</span></div></div>`}).join('');
-det.innerHTML=['A','B','C'].map(k=>{const h=d.H[k];return `<h2>${h.ad}</h2>`+(h.P.map(p=>`<div class=k><b>${p.s}</b> <span class="${c(p.pnl)}">${f(p.pnl)} $</span><div class=s>giriş ${p.g.toPrecision(5)} → ${p.c.toPrecision(5)} · stop ${p.st.toPrecision(5)}${p.tik?' · TP'+p.tik+' ✓':''}</div></div>`).join('')||'<div class="k s">Açık işlem yok</div>')+(h.bek.length?`<div class=s>🎯 limit: ${h.bek.map(b=>b.s).join(', ')}</div>`:'')+(h.son.length?`<div class="k s">${h.son.map(x=>`${sa(x.tk)} · <b>${x.s}</b> <span class=${c(x.pnl)}>${f(x.pnl)}</span> · ${x.neden}`).join('<br>')}</div>`:'')}).join('');
+ust.innerHTML=['A','B','C','D'].map(k=>{const h=d.H[k];return `<div class=k><div class=s>${h.ad}</div><div class="n ${c(h.top)}">${f(h.top,2)} $</div><div class=s>${h.n} kapanan · ${h.kaz} kâr<br>açık ${h.P.length}: <span class=${c(h.acik_pnl)}>${f(h.acik_pnl,2)}</span></div></div>`}).join('');
+det.innerHTML=['A','B','C','D'].map(k=>{const h=d.H[k];return `<h2>${h.ad}</h2>`+(h.P.map(p=>`<div class=k><b>${p.s}</b> <span class="${c(p.pnl)}">${f(p.pnl)} $</span><div class=s>giriş ${p.g.toPrecision(5)} → ${p.c.toPrecision(5)} · stop ${p.st.toPrecision(5)}${p.tik?' · TP'+p.tik+' ✓':''}</div></div>`).join('')||'<div class="k s">Açık işlem yok</div>')+(h.bek.length?`<div class=s>🎯 limit: ${h.bek.map(b=>b.s).join(', ')}</div>`:'')+(h.son.length?`<div class="k s">${h.son.map(x=>`${sa(x.tk)} · <b>${x.s}</b> <span class=${c(x.pnl)}>${f(x.pnl)}</span> · ${x.neden}`).join('<br>')}</div>`:'')}).join('');
 log.innerHTML=d.log.map(l=>sa(l[0])+' · '+l[1]).join('<br>')}catch(e){}}y();setInterval(y,5000)</script></body></html>"""
 
 class S(BaseHTTPRequestHandler):
