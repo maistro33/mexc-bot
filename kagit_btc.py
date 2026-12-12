@@ -4,6 +4,8 @@
 #   Kurallar (gerçek Sürekli Long'la aynı): hacimli ilk 100 altcoinden rastgele seç → fiyatın %1 altına limit (30 dk) → dolunca LONG
 #   1 USDT × 10x (10 $ işlem), stop %5, TP merdiveni %5 (TP1'de net +0,10 $ kilit, sonra bir önceki TP'ye iz), en çok 7 gün, en çok 4 işlem.
 # K1.1 (07.12): HATA — hisse/emtia (RWA) kontratları da seçiliyordu (SKUU, MU, KORU, …HKD); ana bot gibi sadece kripto (isRwa≠YES, normal) seçer.
+# K1.5 (12.12, Sadık "yarısını kapatmadan devam etsin"): 🕯️ Fitil + iz — %4'te KAPANMAZ; stop girişin %1 üstüne çekilir, sonra tüm işlem zirveden
+#       %3 geride iz sürer (en çok 24 sa). (K1.4 yükleme hatası sayaçları sıfırladı — 12.12 15:35'ten itibaren temiz.)
 # K1.4 (12.12, Sadık "kağıtta deneyelim"): 5. hesap 🕯️ FİTİL + İZ — C ile aynı sinyaller; %4'te işlemin YARISI kapanır, stop girişin
 #       %1 üstüne çekilir, kalan yarı zirveden %3 geride iz sürer (en çok 24 sa). Sabit %4 TP ile karşılaştırmak için. Diğer sayaçlar korunur.
 # K1.3 (11.12, Sadık "ekle, sonra sıfırla"): 4. hesap 🎲✅ TEYİTLİ — Filtresiz'in aynısı, ama %1 limit dolunca hemen girmez; sonraki 5 dk mumlardan
@@ -13,7 +15,7 @@
 # Lab (30 gün 5 dk, 3 tohum ort.): filtresiz 0,0 $ · BTC>EMA72sa +4,3 $ (az örnek, kesin değil).
 import os, json, time, random, threading, traceback, requests
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-KV = "K1.4 (12.12)"; KVD = "K1.3"                            # KVD: veri uyumu (değişmezse sayaçlar korunur)
+KV = "K1.5 (12.12)"; KVD = "K1.3"                            # KVD: veri uyumu (değişmezse sayaçlar korunur)
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -78,11 +80,11 @@ def adim():
             if not c: continue
             if k == "E":                                                 # K1.4: %4'te yarısı, sonra zirveden %3 iz
                 q["en"] = max(q.get("en", q["g"]), c)
-                if not q.get("yar") and q["en"] >= q["g"] * (1 + F_TP):
-                    q["yar"] = NOT / 2 * F_TP; q["tik"] = 1; log(f"{h['ad']} · 💰 {ad(s)} %4: yarısı kapandı, stop girişin üstüne")
-                if q.get("yar"): q["st"] = max(q["st"], q["g"] * 1.01, q["en"] * 0.97)
-                if c <= q["st"]: kapat(h, s, c * (1 - 2 * KAY), "🔒 iz stop (yarısı %4'te alındı)" if q.get("yar") else "⛔ stop")
-                elif time.time() - q["t"] > (24 if q.get("yar") else F_SAAT) * 3600: kapat(h, s, c * (1 - KAY), "⌛ süre")
+                if not q.get("iz") and q["en"] >= q["g"] * (1 + F_TP):
+                    q["iz"] = 1; q["tik"] = 1; log(f"{h['ad']} · 🔒 {ad(s)} %4 geçti: stop kâra, iz başladı")
+                if q.get("iz"): q["st"] = max(q["st"], q["g"] * 1.01, q["en"] * 0.97)
+                if c <= q["st"]: kapat(h, s, c * (1 - 2 * KAY), f"🔒 iz stop (zirve +%{(q['en'] / q['g'] - 1) * 100:.1f})" if q.get("iz") else "⛔ stop")
+                elif time.time() - q["t"] > (24 if q.get("iz") else F_SAAT) * 3600: kapat(h, s, c * (1 - KAY), "⌛ süre")
                 continue
             if k == "C":                                                 # K1.2: fitil hesabı — sabit TP, 6 sa
                 if c <= q["st"]: kapat(h, s, c * (1 - 2 * KAY), "⛔ stop")
@@ -188,7 +190,7 @@ def veri():
 SAYFA = """<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kağıt Deneme</title>
 <style>body{margin:0;background:#0a0b0f;color:#eef1f7;font:14px/1.45 system-ui}.w{max-width:440px;margin:auto;padding:14px 16px 40px}.k{background:#12141b;border:1px solid #232735;border-radius:14px;padding:12px 14px;margin:8px 0}
 .g{color:#00c087}.r{color:#f6465d}.s{color:#7d8597;font-size:12px}h1{font-size:19px}h2{font-size:15px;margin:18px 0 6px}.ust{display:grid;grid-template-columns:1fr 1fr;gap:8px}.n{font:800 22px system-ui}</style></head>
-<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. 🎲 rastgele long · ₿ aynısı ama sadece BTC 72 sa ortalamanın üstündeyken · 🕯️ uzun alt fitil dönüşü · 🎲✅ rastgele ama limit dolunca yeşil 5 dk mum teyidi bekler · 🕯️+ fitil, %4'te yarısını alır, kalanı zirveden %3 iz sürer.</div>
+<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. 🎲 rastgele long · ₿ aynısı ama sadece BTC 72 sa ortalamanın üstündeyken · 🕯️ uzun alt fitil dönüşü · 🎲✅ rastgele ama limit dolunca yeşil 5 dk mum teyidi bekler · 🕯️+ fitil, %4'ü geçince kapanmaz, stop kâra çekilir ve zirveden %3 iz sürer.</div>
 <div class=k id=rej></div><div class=ust id=ust></div><div id=det></div><h2>Kayıt</h2><div class="k s" id=log></div></div>
 <script>const f=(x,d=3)=>(x>0?'+':'')+Number(x).toFixed(d),c=x=>x>=0?'g':'r',sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 async function y(){try{const d=await(await fetch('api',{cache:'no-store'})).json();v.textContent=d.v;
