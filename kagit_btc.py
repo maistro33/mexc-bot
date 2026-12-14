@@ -19,9 +19,14 @@
 #       Stop/TP/süre C ile aynı (fitil altı, %4, 6 sa). Lab 30 gün: C −0,1 $ (279 işlem) · F +1,0 $ (111 işlem, %68 kâr; tutarlı değil).
 # K2.1 (14.12, Sadık "teyitli fitile iz sürmeyi koyalım"): F %4'te KAPANMAZ — stop girişin %1 üstüne çekilir, sonra zirveden %3 geride
 #       iz sürer (iz başlayınca en çok 24 sa). C aynen sabit %4.
-import os, json, time, random, threading, traceback, requests
+# K2.2 (15.12, Sadık "ekleyelim"): 📼 VERİ KAYDEDİCİ — işlem AÇMAZ, sadece kaydeder (C/F'ye dokunmaz). Ayrı thread:
+#       her 1 dk: tüm kripto (24 sa hacim ≥3M) fiyat, açık pozisyon (OI), fonlama, en iyi alış/satış miktarı → KL/kayit/GÜN_tk.csv.gz
+#       her 1 dk: hacimce ilk 40 + C/F'de açık/bekleyen coinler emir defteri: fiyatın %1 ve %2 içindeki alış/satış toplamı ($) → _ob.csv.gz
+#       her 5 dk: aynı coinler için long/short oranı (hesap ve pozisyon) → _ls.csv.gz. 30 günden eski dosyalar silinir.
+#       İndirme: /kayit (liste), /kayit/DOSYA. Amaç: 2 hafta sonra fitil + alıcı duvarı / OI düşüşü (likidite avı) / kalabalığın tersi testleri.
+import os, json, time, random, threading, traceback, requests, gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-KV = "K2.1 (14.12)"; KVD = "K1.3"                            # KVD: veri uyumu (değişmezse sayaçlar korunur)
+KV = "K2.2 (15.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -161,8 +166,60 @@ def dongu():
         except Exception as e: X["hata"] = str(e)[:150]; traceback.print_exc()
         time.sleep(10)
 
+KD = os.path.join(KL, "kayit"); os.makedirs(KD, exist_ok=True)
+KY = {"tk": 0, "ob": 0, "ls": 0, "son": None, "hata": None, "basla": int(time.time())}
+def kyaz(tur, satirlar):
+    if not satirlar: return
+    gun = time.strftime("%Y%m%d", time.gmtime())
+    with gzip.open(os.path.join(KD, f"{gun}_{tur}.csv.gz"), "at") as f: f.write("".join(",".join(map(str, r)) + "\n" for r in satirlar))
+    KY[tur] += len(satirlar)
+def ob_ozet(s):
+    d = get("merge-depth", symbol=s, limit="max", precision="scale1")
+    if not d or not d.get("bids") or not d.get("asks"): return None
+    b = [(float(p), float(q)) for p, q in d["bids"]]; a = [(float(p), float(q)) for p, q in d["asks"]]
+    m = (b[0][0] + a[0][0]) / 2
+    top = lambda L, lo, hi: round(sum(p * q for p, q in L if lo <= p <= hi))
+    return [round(m, 8), top(b, m * 0.99, m), top(a, m, m * 1.01), top(b, m * 0.98, m), top(a, m, m * 1.02), round(min(b[-1][0] / m, 1), 4), round(a[-1][0] / m, 4)]
+def ls_son(y, s, k):
+    d = get(y, symbol=s, period="5m")
+    try: return d[-1][k]
+    except Exception: return ""
+def kaydedici():
+    son_ls = 0; son_tm = 0
+    while True:
+        t0 = time.time()
+        try:
+            tk = get("tickers") or []; kr = kripto(); ts = int(t0)
+            tk = [x for x in tk if x["symbol"] in kr and float(x.get("usdtVolume") or 0) >= MIN_HAC]
+            kyaz("tk", [[ts, ad(x["symbol"]), x["lastPr"], x.get("holdingAmount", ""), x.get("fundingRate", ""), x.get("bidSz", ""), x.get("askSz", ""), round(float(x["usdtVolume"]))] for x in tk])
+            sec = [x["symbol"] for x in sorted(tk, key=lambda x: -float(x["usdtVolume"])) if ad(x["symbol"]) not in ESKI][:40]
+            with KIL: ek = [s for h in H.values() for s in list(h["acik"]) + list(h.get("fbek", {}))]
+            sec = list(dict.fromkeys(sec + ek))
+            ob = []
+            for s in sec:
+                r = ob_ozet(s)
+                if r: ob.append([ts, ad(s)] + r)
+                time.sleep(0.12)
+            kyaz("ob", ob)
+            if t0 - son_ls >= 300:
+                son_ls = t0
+                ls = []
+                for s in sec:
+                    ls.append([ts, ad(s), ls_son("account-long-short", s, "longAccountRatio"), ls_son("position-long-short", s, "longPositionRatio")]); time.sleep(0.12)
+                kyaz("ls", ls)
+            if t0 - son_tm > 86400:
+                son_tm = t0
+                for f in os.listdir(KD):
+                    if os.path.getmtime(os.path.join(KD, f)) < t0 - 30 * 86400: os.remove(os.path.join(KD, f))
+            KY["son"] = ts; KY["hata"] = None
+        except Exception as e: KY["hata"] = str(e)[:120]; traceback.print_exc()
+        time.sleep(max(5, 60 - (time.time() - t0)))
+def kayit_ozet():
+    fs = sorted(os.listdir(KD)); mb = round(sum(os.path.getsize(os.path.join(KD, f)) for f in fs) / 1e6, 2)
+    return {**KY, "dosya": len(fs), "mb": mb}
+
 def veri():
-    o = {"v": KV, "btc": X["btc"], "ema": X["ema"], "rejim": bool(X["btc"] and X["ema"] and X["btc"] > X["ema"]), "t0": X["t0"], "hata": X["hata"], "log": X["log"][-25:][::-1], "H": {}}
+    o = {"v": KV, "kayit": kayit_ozet(), "btc": X["btc"], "ema": X["ema"], "rejim": bool(X["btc"] and X["ema"] and X["btc"] > X["ema"]), "t0": X["t0"], "hata": X["hata"], "log": X["log"][-25:][::-1], "H": {}}
     for k, h in H.items():
         g = h["gecmis"]; P = []
         for s, q in h["acik"].items():
@@ -178,7 +235,7 @@ SAYFA = """<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=vie
 <div class=k id=rej></div><div class=ust id=ust></div><div id=det></div><h2>Kayıt</h2><div class="k s" id=log></div></div>
 <script>const f=(x,d=3)=>(x>0?'+':'')+Number(x).toFixed(d),c=x=>x>=0?'g':'r',sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 async function y(){try{const d=await(await fetch('api',{cache:'no-store'})).json();v.textContent=d.v;
-rej.innerHTML=d.btc?`BTC ${d.btc.toFixed(0)} · EMA72sa ${d.ema.toFixed(0)} → ${d.rejim?'<b class=g>₿ filtre AÇIK (yeni işlem açar)</b>':'<b class=r>₿ filtre KAPALI (yeni işlem açmaz)</b>'}`:'BTC okunuyor…';
+rej.innerHTML=d.btc?`BTC ${d.btc.toFixed(0)} · EMA72sa ${d.ema.toFixed(0)} → ${d.rejim?'<b class=g>₿ filtre AÇIK (yeni işlem açar)</b>':'<b class=r>₿ filtre KAPALI (yeni işlem açmaz)</b>'}`:'BTC okunuyor…';if(d.kayit)rej.innerHTML+=`<div class=s>📼 Veri kaydı: ${d.kayit.tk} fiyat/OI · ${d.kayit.ob} emir defteri · ${d.kayit.ls} long/short satırı · ${d.kayit.mb} MB${d.kayit.hata?' · <span class=r>'+d.kayit.hata+'</span>':''}</div>`;
 ust.innerHTML=['C','F'].map(k=>{const h=d.H[k];return `<div class=k><div class=s>${h.ad}</div><div class="n ${c(h.top)}">${f(h.top,2)} $</div><div class=s>${h.n} kapanan · ${h.kaz} kâr<br>açık ${h.P.length}: <span class=${c(h.acik_pnl)}>${f(h.acik_pnl,2)}</span></div></div>`}).join('');
 det.innerHTML=['C','F'].map(k=>{const h=d.H[k];return `<h2>${h.ad}</h2>`+(h.P.map(p=>`<div class=k><b>${p.s}</b> <span class="${c(p.pnl)}">${f(p.pnl)} $</span><div class=s>giriş ${p.g.toPrecision(5)} → ${p.c.toPrecision(5)} · stop ${p.st.toPrecision(5)}${p.tik?' · TP'+p.tik+' ✓':''}</div></div>`).join('')||'<div class="k s">Açık işlem yok</div>')+(h.bek.length?`<div class=s>⏳ teyit bekleniyor: ${h.bek.map(b=>b.s).join(', ')}</div>`:'')+(h.son.length?`<div class="k s">${h.son.map(x=>`${sa(x.tk)} · <b>${x.s}</b> <span class=${c(x.pnl)}>${f(x.pnl)}</span> · ${x.neden}`).join('<br>')}</div>`:'')}).join('');
 log.innerHTML=d.log.map(l=>sa(l[0])+' · '+l[1]).join('<br>')}catch(e){}}y();setInterval(y,5000)</script></body></html>"""
@@ -186,11 +243,18 @@ log.innerHTML=d.log.map(l=>sa(l[0])+' · '+l[1]).join('<br>')}catch(e){}}y();set
 class S(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
-        if self.path.split("?")[0].rstrip("/") == "/api":
+        p = self.path.split("?")[0].rstrip("/")
+        if p == "/api":
             with KIL: b = json.dumps(veri()).encode(); t = "application/json"
+        elif p == "/kayit":
+            b = json.dumps({"ozet": kayit_ozet(), "dosyalar": sorted(os.listdir(KD))}).encode(); t = "application/json"
+        elif p.startswith("/kayit/") and os.path.basename(p) in os.listdir(KD):
+            with open(os.path.join(KD, os.path.basename(p)), "rb") as f: b = f.read()
+            t = "application/gzip"
         else: b = SAYFA.encode(); t = "text/html; charset=utf-8"
         self.send_response(200); self.send_header("Content-Type", t); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
 if __name__ == "__main__":
     threading.Thread(target=dongu, daemon=True).start()
+    threading.Thread(target=kaydedici, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "8080"))), S).serve_forever()
