@@ -1,4 +1,7 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G2.6 (14.12, Sadık "koy sorun olmayacaksa"): TP_YUZDE ayarlıysa (sadece 🕯️ Uzun Fitil, %4) işlem açılır açılmaz borsaya girişin
+#       +%4'ünde reduce-only LİMİT satış emri konur → hızlı coinlerde (MIRA) piyasa emriyle geç/kaymalı satış yerine tam %4'ten satar.
+#       Limit dolarsa pozisyon kapanır ve "🎯 borsada TP doldu" yazılır; stop olursa ya da kağıt bot erken kapatırsa limit emir iptal edilir.
 # G2.5: HATA — elle kapatma ile borsa-kapanış tespiti aynı anda çalışınca işlem İKİ kez kaydediliyordu (07.12 JUP +1,614 iki kez →
 #       zarar sayacı/kapanan toplamı şişti). Kayıt artık kilit içinde tek sefer; açılışta aynı işlemin çift kaydı silinip sayaç düzeltilir.
 # G2.4: KRİTİK HATA: Bitget pozisyon stopu (pos_loss) tektir — yeni stop konunca eskisinin YERİNE geçip AYNI emir numarasını döndürüyor;
@@ -20,10 +23,11 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G2.5 (07.12)"
+GV = "G2.6 (14.12)"
 BOT, DOSYA_AD, BOT_AD = "DL", "gercek.json", "🟢 Dipten Long"     # G2.1: aynı modülün 2. kopyası 🎈 Pompa Sonu için (main.py ayarlar)
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
+TP_YUZDE = None                                                  # G2.6: borsada limit TP (ör. 0.04); None = yok
 STOP_MAX = 0.28                                                  # G1.2: borsa stopu en fazla girişin %28 üstü (3x izole tasfiye ~%31 — tasfiyeden önce stop)
 KIL = threading.RLock()
 G = {"islem": {}, "gecmis": [], "log": [], "zarar": 0.0, "kullanilan": {}}    # kullanilan: kağıt işlemin açılış zamanı → aynı işlem iki kez açılmasın
@@ -106,6 +110,20 @@ def plan_koy(x, cs, adet, fiyat, u=-1):
         return o.get("id") or (o.get("info") or {}).get("orderId"), float(fy)
     except Exception as e: return None, hata + " · " + str(e)[:100]
 
+def tp_koy(x, cs, adet, g, u):                                          # G2.6: reduce-only limit TP
+    if not TP_YUZDE: return None, None
+    try:
+        fy = float(x.price_to_precision(cs, g * (1 + TP_YUZDE * u)))
+        o = x.create_order(cs, "limit", "sell" if u == 1 else "buy", adet, fy, {"reduceOnly": True, "marginMode": "isolated"})
+        oid = o.get("id") or (o.get("info") or {}).get("orderId")
+        return (oid, fy) if oid else (None, str(o)[:100])
+    except Exception as e: return None, str(e)[:120]
+
+def tp_iptal(x, cs, q):
+    if q.get("tpid"):
+        try: x.cancel_order(q["tpid"], cs)
+        except Exception: pass
+
 def kaldirac(x, cs):
     sym = cs.split("/")[0] + "USDT"; base = {"symbol": sym, "productType": "USDT-FUTURES", "marginCoin": "USDT"}; hata = ""
     try: x.private_mix_post_v2_mix_account_set_margin_mode(dict(base, marginMode="isolated"))
@@ -136,8 +154,10 @@ def ac(s, kq):
     g = float(p.get("entryPrice") or fiyat); adet = float(p["contracts"])
     st0 = max(kq["stop"], g * (1 - STOP_MAX)) if u == 1 else min(kq["stop"], g * (1 + STOP_MAX))
     sid, sf = plan_koy(x, cs, adet, st0, u)
-    with KIL: G["islem"][s] = {"u": u, "giris": g, "adet": adet, "t": int(time.time()), "kt": kq["t"], "stop": sf if sid else None, "sid": sid}
-    log(f"✅ {ad(s)} GERÇEK {'LONG' if u == 1 else 'SHORT'} @ {g:g} · {adet:g} adet · {MJ:g} $ × {LEV}x" + (f" · borsada stop {sf:g}" if sid else f" · 🚨 STOP KONAMADI ({sf}) — Bitget'ten elle stop koy!"))
+    tpid, tpf = tp_koy(x, cs, adet, g, u)
+    with KIL: G["islem"][s] = {"u": u, "giris": g, "adet": adet, "t": int(time.time()), "kt": kq["t"], "stop": sf if sid else None, "sid": sid, "tpid": tpid, "tp": tpf}
+    log(f"✅ {ad(s)} GERÇEK {'LONG' if u == 1 else 'SHORT'} @ {g:g} · {adet:g} adet · {MJ:g} $ × {LEV}x" + (f" · borsada stop {sf:g}" if sid else f" · 🚨 STOP KONAMADI ({sf}) — Bitget'ten elle stop koy!")
+        + (f" · borsada TP limit {tpf:g}" if tpid else (f" · ⚠️ TP limit konamadı ({tpf})" if TP_YUZDE else "")))
     kaydet()
 
 def kapandi(s, neden):
@@ -151,6 +171,7 @@ def kapandi(s, neden):
             if int(h.get("ctime") or 0) // 1000 >= q["t"] - 60:
                 pnl = float(h.get("netProfit") if h.get("netProfit") not in (None, "") else h.get("pnl") or 0); break
         if q.get("sid"): plan_iptal(x, cs_(s), q["sid"])
+        tp_iptal(x, cs_(s), q)
     except Exception: pass
     with KIL:
         if G["islem"].pop(s, None) is None: return                     # G2.5: başka iş parçacığı zaten kaydetti
@@ -168,7 +189,7 @@ def kapat(s, neden="✋ elle kapatıldı"):
     if q.get("kapaniyor") and time.time() - q["kapaniyor"] < 30: return False, "Zaten kapatılıyor."
     q["kapaniyor"] = time.time()
     try:
-        x = ex(); cs = cs_(s); p = poz(x, cs)
+        x = ex(); cs = cs_(s); tp_iptal(x, cs, q); p = poz(x, cs)
         if p: x.create_order(cs, "market", "sell" if q.get("u", -1) == 1 else "buy", float(p["contracts"]), None, {"reduceOnly": True})
     except Exception as e: q["kapaniyor"] = 0; return False, f"Kapatılamadı: {str(e)[:120]} — Bitget'ten elle kapat!"
     time.sleep(1.5); kapandi(s, neden); return True, "Kapatıldı."
@@ -192,7 +213,11 @@ def senkron(PS):
         try: p = poz(x, cs_(s))
         except Exception as e: X["hata"] = str(e)[:120]; continue
         X["poz"][s] = {"pnl": float(p.get("unrealizedPnl") or 0), "fiyat": float(p.get("markPrice") or 0)} if p else None
-        if not p: kapandi(s, "⛔ borsada stop / dışarıdan kapandı"); continue
+        if not p:
+            tp_ = q.get("tp"); son_ = None
+            try: son_ = float(x.fetch_ticker(cs_(s))["last"]) if tp_ else None
+            except Exception: pass
+            kapandi(s, "🎯 borsada TP limit doldu" if tp_ and son_ and q.get("u", -1) * (son_ - tp_) >= -abs(tp_) * 0.01 else "⛔ borsada stop / dışarıdan kapandı"); continue
         kq = PS["acik"].get(s)
         if not kq or kq["t"] != q["kt"]: kapat(s, "🤖 kağıt bot kapattı"); continue
         bsl = X.get("borsa_sl")                                         # G2.4: borsada stop yoksa onar
@@ -238,5 +263,5 @@ def veri():
     with KIL:
         return {"v": GV, "bot": BOT_AD, "hazir": hazir(), "sifre": sifre_var(), "hata": X["hata"], "bakiye": X["bakiye"], "zarar": round(G["zarar"], 3), "sinir": ZARAR_SINIR, "dur": DURDUR,
                 "mj": MJ, "lev": LEV, "maxg": MAXG,
-                "P": [{"s": ad(s), "yon": "LONG" if q.get("u", -1) == 1 else "SHORT", "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "t": q["t"], "borsa": (X.get("borsa_sl") or {}).get(s), **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
+                "P": [{"s": ad(s), "yon": "LONG" if q.get("u", -1) == 1 else "SHORT", "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "tp": q.get("tp"), "t": q["t"], "borsa": (X.get("borsa_sl") or {}).get(s), **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
                 "bsl_hata": X.get("bsl_hata"), "son": G["gecmis"][-20:][::-1], "log": G["log"][-20:][::-1]}

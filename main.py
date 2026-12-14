@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U14.1 (14.12, Sadık "koy sorun olmayacaksa"): gerçek 🕯️ Uzun Fitil işlemlerine borsada +%4 reduce-only LİMİT TP emri konur (gercek.py G2.6) — kaymasız tam %4 satış.
 # U14.0: Sadık 11.12 20:18 "fitile geç, o mantık çok iyi": 💵 GERÇEK PARA 🕯️ UZUN FİTİL'e geçti (kağıt deneme C hesabının aynısı, kağıtta
 #       11.12: 25 işlem 18 kâr +3,83 $; lab 30 gün +3,9). Kural: son kapanan 5 dk mumda alt fitil ≥%3, kapanış mumun üst 1/3'ünde, hacim ≥3× (24 sa ort.)
 #       → LONG; stop fitil dibinin %0,2 altı (en az %1, en çok %10), TP sabit %4 (tek seferde kapanır), en çok 6 sa, en çok 4. Gerçek ghf: 1 USDT × 10x
@@ -107,12 +108,13 @@ _sf = importlib.util.spec_from_file_location("gercek_ft", os.path.join(os.path.d
 ghf = importlib.util.module_from_spec(_sf); _sf.loader.exec_module(ghf)   # U14.0: 🕯️ Uzun Fitil gerçek ikizi
 ghf.BOT, ghf.DOSYA_AD, ghf.BOT_AD = "FT", "gercek_ft.json", "🕯️ Uzun Fitil"
 ghf.MJ, ghf.LEV, ghf.MAXG, ghf.STOP_MAX, ghf.ZARAR_SINIR = 1.0, 10, 4, 0.09, -3.0   # 10x tasfiye ~%9,5 → borsa stopu en çok %9
+ghf.TP_YUZDE = 0.04                                                     # U14.1 (14.12, Sadık onayı): borsada +%4 reduce-only limit TP
 ghl.DURDUR = True                                                       # U14.0: 🎲 gerçekte yeni işlem yok
 ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U14.0 (11.12 20:40)"
+V = "U14.1 (14.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
