@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U14.2 (15.12, Sadık "delist olacak 2 işlem aldı"): KRİTİK — kaldırılacak (delist) kontratlar seçilmez: Bitget offTime/limitOpenTime dolu olan
+#       coin (ör. LYN, PNUT 16.12'de kalkıyor) listeden çıkar; liste 10 dk'da bir yenilenir.
 # U14.1 (14.12, Sadık "koy sorun olmayacaksa"): gerçek 🕯️ Uzun Fitil işlemlerine borsada +%4 reduce-only LİMİT TP emri konur (gercek.py G2.6) — kaymasız tam %4 satış.
 # U14.0: Sadık 11.12 20:18 "fitile geç, o mantık çok iyi": 💵 GERÇEK PARA 🕯️ UZUN FİTİL'e geçti (kağıt deneme C hesabının aynısı, kağıtta
 #       11.12: 25 işlem 18 kâr +3,83 $; lab 30 gün +3,9). Kural: son kapanan 5 dk mumda alt fitil ≥%3, kapanış mumun üst 1/3'ünde, hacim ≥3× (24 sa ort.)
@@ -114,7 +116,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U14.1 (14.12)"
+V = "U14.2 (15.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -196,9 +198,10 @@ def kapali15(s):
     return m
 
 def kripto_listesi():
-    if time.time() - D["kripto_t"] < 3600 and D["kripto"]: return D["kripto"]
+    if time.time() - D["kripto_t"] < 600 and D["kripto"]: return D["kripto"]          # U14.2: 1 sa → 10 dk (delist duyurusu hızlı yakalansın)
     ks = get("contracts") or []
-    if ks: D["kripto"] = {x["symbol"] for x in ks if x.get("isRwa") != "YES" and x.get("symbolStatus") == "normal"}; D["kripto_t"] = time.time()
+    if ks: D["kripto"] = {x["symbol"] for x in ks if x.get("isRwa") != "YES" and x.get("symbolStatus") == "normal"
+                          and str(x.get("offTime", "-1")) in ("-1", "", "None") and str(x.get("limitOpenTime", "-1")) in ("-1", "", "None")}; D["kripto_t"] = time.time()
     return D["kripto"]
 
 # ───────────────────────── İŞLEM ─────────────────────────

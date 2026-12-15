@@ -29,7 +29,7 @@
 #       Kaynak: 14 sa kayıt verisi — sonraki 30 dk ort +%0,75 (az olay, ipucu). C ve F aynen.
 import os, json, time, random, threading, traceback, requests, gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-KV = "K2.3 (15.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
+KV = "K2.4 (15.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -51,9 +51,9 @@ def get(y, **q):
     except Exception: return None
 KR = {"t": 0, "s": set()}
 def kripto():
-    if time.time() - KR["t"] > 3600 or not KR["s"]:
+    if time.time() - KR["t"] > 600 or not KR["s"]:
         ks = get("contracts") or []
-        if ks: KR["s"] = {x["symbol"] for x in ks if x.get("isRwa") != "YES" and x.get("symbolStatus") == "normal"}; KR["t"] = time.time()
+        if ks: KR["s"] = {x["symbol"] for x in ks if x.get("isRwa") != "YES" and x.get("symbolStatus") == "normal" and str(x.get("offTime", "-1")) in ("-1", "", "None") and str(x.get("limitOpenTime", "-1")) in ("-1", "", "None")}; KR["t"] = time.time()   # K2.4: delist edilecekler hariç
     return KR["s"]
 def ad(s): return s.replace("USDT", "")
 def log(t):
