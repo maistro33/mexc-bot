@@ -24,9 +24,12 @@
 #       her 1 dk: hacimce ilk 40 + C/F'de açık/bekleyen coinler emir defteri: fiyatın %1 ve %2 içindeki alış/satış toplamı ($) → _ob.csv.gz
 #       her 5 dk: aynı coinler için long/short oranı (hesap ve pozisyon) → _ls.csv.gz. 30 günden eski dosyalar silinir.
 #       İndirme: /kayit (liste), /kayit/DOSYA. Amaç: 2 hafta sonra fitil + alıcı duvarı / OI düşüşü (likidite avı) / kalabalığın tersi testleri.
+# K2.3 (15.12, Sadık "ekle"): 3. hesap 📈 O — FİYAT↑ + OI↑: her dk (kaydedici), hacimli coinde son 15 dk fiyat ≥+%2 VE açık pozisyon ≥+%2
+#       (yükselişe yeni para giriyor) → LONG. Stop %2, TP yok, 30 dk sonra kapanır. Aynı coine 1 sa tekrar girmez, en çok 4 işlem, 1 $ × 10x.
+#       Kaynak: 14 sa kayıt verisi — sonraki 30 dk ort +%0,75 (az olay, ipucu). C ve F aynen.
 import os, json, time, random, threading, traceback, requests, gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-KV = "K2.2 (15.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
+KV = "K2.3 (15.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -36,6 +39,8 @@ KL = os.getenv("DATA_DIR") or ("/data" if os.path.isdir("/data") else ".")
 DOSYA = os.path.join(KL, "kagit_btc.json")
 H = {k: {"ad": a, "acik": {}, "bek": {}, "gecmis": [], "son_k": {}} for k, a in (("C", "🕯️ Uzun fitil (gerçeğin aynısı)"), ("F", "🕯️✅ Teyitli fitil"))}
 H["F"]["fbek"] = {}
+H["O"] = {"ad": "📈 Fiyat↑ + OI↑", "acik": {}, "bek": {}, "gecmis": [], "son_k": {}}
+O_FIY, O_OI, O_SL, O_DK = 0.02, 0.02, 0.02, 30
 X = {"btc": None, "ema": None, "fy": {}, "t0": int(time.time()), "log": [], "hata": None}
 KIL = threading.Lock()
 
@@ -89,6 +94,10 @@ def adim():                                                              # K2.0:
         for s, q in list(h["acik"].items()):
             c = fy.get(s)
             if not c: continue
+            if k == "O":                                                 # K2.3: stop %2, 30 dk
+                if c <= q["st"]: kapat(h, s, c * (1 - 2 * KAY), "⛔ stop")
+                elif time.time() - q["t"] > O_DK * 60: kapat(h, s, c * (1 - KAY), f"⌛ {O_DK} dk")
+                continue
             if k == "F":                                                 # K2.1: %4'ten sonra iz
                 q["en"] = max(q.get("en", q["g"]), c)
                 if not q.get("iz") and q["en"] >= q["g"] * (1 + F_TP):
@@ -191,6 +200,8 @@ def kaydedici():
         try:
             tk = get("tickers") or []; kr = kripto(); ts = int(t0)
             tk = [x for x in tk if x["symbol"] in kr and float(x.get("usdtVolume") or 0) >= MIN_HAC]
+            try: oi_tara(tk)
+            except Exception as e: X["hata"] = "oi: " + str(e)[:100]
             kyaz("tk", [[ts, ad(x["symbol"]), x["lastPr"], x.get("holdingAmount", ""), x.get("fundingRate", ""), x.get("bidSz", ""), x.get("askSz", ""), round(float(x["usdtVolume"]))] for x in tk])
             sec = [x["symbol"] for x in sorted(tk, key=lambda x: -float(x["usdtVolume"])) if ad(x["symbol"]) not in ESKI][:40]
             with KIL: ek = [s for h in H.values() for s in list(h["acik"]) + list(h.get("fbek", {}))]
@@ -214,6 +225,23 @@ def kaydedici():
             KY["son"] = ts; KY["hata"] = None
         except Exception as e: KY["hata"] = str(e)[:120]; traceback.print_exc()
         time.sleep(max(5, 60 - (time.time() - t0)))
+OI_H = {}
+def oi_tara(tk):                                                        # K2.3: fiyat↑ + OI↑ → LONG
+    now = time.time(); h = H["O"]
+    for x in tk:
+        s = x["symbol"]
+        try: p = float(x["lastPr"]); oi = float(x.get("holdingAmount") or 0)
+        except Exception: continue
+        if ad(s) in ESKI or p <= 0 or oi <= 0: continue
+        L = OI_H.setdefault(s, []); L.append((now, p, oi)); OI_H[s] = L = [z for z in L if z[0] > now - 20 * 60]
+        eski = [z for z in L if now - 17 * 60 <= z[0] <= now - 14 * 60]
+        if not eski: continue
+        t0, p0, oi0 = eski[0]; dp = p / p0 - 1; doi = oi / oi0 - 1
+        if dp < O_FIY or doi < O_OI: continue
+        with KIL:
+            if s in h["acik"] or len(h["acik"]) >= MAX or now - h["son_k"].get(s, 0) < 3600: continue
+            g = p * (1 + KAY); h["acik"][s] = {"g": g, "st": g * (1 - O_SL), "t": now}; h["son_k"][s] = now
+            log(f"{h['ad']} · 📈 {ad(s)} LONG @ {g:.6g} (15 dk fiyat +%{dp*100:.1f}, OI +%{doi*100:.1f})")
 def kayit_ozet():
     fs = sorted(os.listdir(KD)); mb = round(sum(os.path.getsize(os.path.join(KD, f)) for f in fs) / 1e6, 2)
     return {**KY, "dosya": len(fs), "mb": mb}
@@ -231,13 +259,13 @@ def veri():
 SAYFA = """<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kağıt Deneme</title>
 <style>body{margin:0;background:#0a0b0f;color:#eef1f7;font:14px/1.45 system-ui}.w{max-width:440px;margin:auto;padding:14px 16px 40px}.k{background:#12141b;border:1px solid #232735;border-radius:14px;padding:12px 14px;margin:8px 0}
 .g{color:#00c087}.r{color:#f6465d}.s{color:#7d8597;font-size:12px}h1{font-size:19px}h2{font-size:15px;margin:18px 0 6px}.ust{display:grid;grid-template-columns:1fr 1fr;gap:8px}.n{font:800 22px system-ui}</style></head>
-<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. 🕯️ uzun alt fitil → hemen gir (gerçek botun aynısı) · 🕯️✅ fitilden sonra kalın yeşil mum fitil tepesini geçince gir; %4'te kapatmaz, stop kâra çekilir ve zirveden %3 iz sürer. Stop fitil altı, en çok 6 sa (iz başlayınca 24 sa).</div>
+<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. 🕯️ uzun alt fitil → hemen gir (gerçek botun aynısı) · 🕯️✅ fitilden sonra kalın yeşil mum fitil tepesini geçince gir; %4'te kapatmaz, stop kâra çekilir ve zirveden %3 iz sürer. Stop fitil altı, en çok 6 sa (iz başlayınca 24 sa). · 📈 son 15 dk fiyat ≥+%2 ve açık pozisyon ≥+%2 → gir; stop %2, 30 dk sonra çık.</div>
 <div class=k id=rej></div><div class=ust id=ust></div><div id=det></div><h2>Kayıt</h2><div class="k s" id=log></div></div>
 <script>const f=(x,d=3)=>(x>0?'+':'')+Number(x).toFixed(d),c=x=>x>=0?'g':'r',sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 async function y(){try{const d=await(await fetch('api',{cache:'no-store'})).json();v.textContent=d.v;
 rej.innerHTML=d.btc?`BTC ${d.btc.toFixed(0)} · EMA72sa ${d.ema.toFixed(0)} → ${d.rejim?'<b class=g>₿ filtre AÇIK (yeni işlem açar)</b>':'<b class=r>₿ filtre KAPALI (yeni işlem açmaz)</b>'}`:'BTC okunuyor…';if(d.kayit)rej.innerHTML+=`<div class=s>📼 Veri kaydı: ${d.kayit.tk} fiyat/OI · ${d.kayit.ob} emir defteri · ${d.kayit.ls} long/short satırı · ${d.kayit.mb} MB${d.kayit.hata?' · <span class=r>'+d.kayit.hata+'</span>':''}</div>`;
-ust.innerHTML=['C','F'].map(k=>{const h=d.H[k];return `<div class=k><div class=s>${h.ad}</div><div class="n ${c(h.top)}">${f(h.top,2)} $</div><div class=s>${h.n} kapanan · ${h.kaz} kâr<br>açık ${h.P.length}: <span class=${c(h.acik_pnl)}>${f(h.acik_pnl,2)}</span></div></div>`}).join('');
-det.innerHTML=['C','F'].map(k=>{const h=d.H[k];return `<h2>${h.ad}</h2>`+(h.P.map(p=>`<div class=k><b>${p.s}</b> <span class="${c(p.pnl)}">${f(p.pnl)} $</span><div class=s>giriş ${p.g.toPrecision(5)} → ${p.c.toPrecision(5)} · stop ${p.st.toPrecision(5)}${p.tik?' · TP'+p.tik+' ✓':''}</div></div>`).join('')||'<div class="k s">Açık işlem yok</div>')+(h.bek.length?`<div class=s>⏳ teyit bekleniyor: ${h.bek.map(b=>b.s).join(', ')}</div>`:'')+(h.son.length?`<div class="k s">${h.son.map(x=>`${sa(x.tk)} · <b>${x.s}</b> <span class=${c(x.pnl)}>${f(x.pnl)}</span> · ${x.neden}`).join('<br>')}</div>`:'')}).join('');
+ust.innerHTML=['C','F','O'].map(k=>{const h=d.H[k];return `<div class=k><div class=s>${h.ad}</div><div class="n ${c(h.top)}">${f(h.top,2)} $</div><div class=s>${h.n} kapanan · ${h.kaz} kâr<br>açık ${h.P.length}: <span class=${c(h.acik_pnl)}>${f(h.acik_pnl,2)}</span></div></div>`}).join('');
+det.innerHTML=['C','F','O'].map(k=>{const h=d.H[k];return `<h2>${h.ad}</h2>`+(h.P.map(p=>`<div class=k><b>${p.s}</b> <span class="${c(p.pnl)}">${f(p.pnl)} $</span><div class=s>giriş ${p.g.toPrecision(5)} → ${p.c.toPrecision(5)} · stop ${p.st.toPrecision(5)}${p.tik?' · TP'+p.tik+' ✓':''}</div></div>`).join('')||'<div class="k s">Açık işlem yok</div>')+(h.bek.length?`<div class=s>⏳ teyit bekleniyor: ${h.bek.map(b=>b.s).join(', ')}</div>`:'')+(h.son.length?`<div class="k s">${h.son.map(x=>`${sa(x.tk)} · <b>${x.s}</b> <span class=${c(x.pnl)}>${f(x.pnl)}</span> · ${x.neden}`).join('<br>')}</div>`:'')}).join('');
 log.innerHTML=d.log.map(l=>sa(l[0])+' · '+l[1]).join('<br>')}catch(e){}}y();setInterval(y,5000)</script></body></html>"""
 
 class S(BaseHTTPRequestHandler):
