@@ -27,9 +27,13 @@
 # K2.3 (15.12, Sadık "ekle"): 3. hesap 📈 O — FİYAT↑ + OI↑: her dk (kaydedici), hacimli coinde son 15 dk fiyat ≥+%2 VE açık pozisyon ≥+%2
 #       (yükselişe yeni para giriyor) → LONG. Stop %2, TP yok, 30 dk sonra kapanır. Aynı coine 1 sa tekrar girmez, en çok 4 işlem, 1 $ × 10x.
 #       Kaynak: 14 sa kayıt verisi — sonraki 30 dk ort +%0,75 (az olay, ipucu). C ve F aynen.
+# K2.5 (15.12, Sadık "çevir"): 📈 O hesabı "📉 Sahte yükseliş SHORT"a çevrildi — son 15 dk fiyat ≥+%2 AMA açık pozisyon (OI) düştü
+#       (yükseliş short kapanmasından, yeni para yok) → SHORT; stop %6, 60 dk sonra kapanır; aynı coine 1 sa tekrar yok, en çok 4.
+#       Kaynak: 22 sa kayıt: 190 olay, 60 dk sonra ort +%0,37 (short), %65 kazanan; stoplu simülasyonda kırılgan (ilk yarı −). Eski O (fiyat↑+OI↑ long)
+#       15.12'de 18 işlem −1,38 $ → bırakıldı; geçmişi sıfırlandı.
 import os, json, time, random, threading, traceback, requests, gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-KV = "K2.4 (15.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
+KV = "K2.5 (15.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -39,8 +43,8 @@ KL = os.getenv("DATA_DIR") or ("/data" if os.path.isdir("/data") else ".")
 DOSYA = os.path.join(KL, "kagit_btc.json")
 H = {k: {"ad": a, "acik": {}, "bek": {}, "gecmis": [], "son_k": {}} for k, a in (("C", "🕯️ Uzun fitil (gerçeğin aynısı)"), ("F", "🕯️✅ Teyitli fitil"))}
 H["F"]["fbek"] = {}
-H["O"] = {"ad": "📈 Fiyat↑ + OI↑", "acik": {}, "bek": {}, "gecmis": [], "son_k": {}}
-O_FIY, O_OI, O_SL, O_DK = 0.02, 0.02, 0.02, 30
+H["O"] = {"ad": "📉 Sahte yükseliş SHORT", "acik": {}, "bek": {}, "gecmis": [], "son_k": {}}
+O_FIY, O_OI, O_SL, O_DK = 0.02, 0.0, 0.06, 60
 X = {"btc": None, "ema": None, "fy": {}, "t0": int(time.time()), "log": [], "hata": None}
 KIL = threading.Lock()
 
@@ -67,6 +71,7 @@ def yukle():
     try:
         with open(DOSYA) as f: d = json.load(f)
         if d.get("kv") != KVD: log("🔄 sayaçlar sıfırlandı (yeni sürüm)"); return    # K1.3: sürüm değişince sıfırdan
+        if d["H"].get("O", {}).get("ad") != H["O"]["ad"]: d["H"].pop("O", None)                # K2.5: O yeni kural → sıfırdan
         for k in H: a_ = H[k]["ad"]; H[k].update(d["H"].get(k, {})); H[k]["ad"] = a_; H[k].setdefault("fbek", {}) if k == "F" else None
         X["t0"] = d.get("t0", X["t0"]); X["log"] = d.get("log", [])
     except Exception: pass
@@ -81,7 +86,8 @@ def btc_rejim():                                                        # BTC 1 
 
 def kapat(h, s, fiyat, neden):
     q = h["acik"].pop(s)
-    pnl = (q["yar"] + NOT / 2 * (fiyat / q["g"] - 1) if q.get("yar") else NOT * (fiyat / q["g"] - 1)) - 2 * NOT * GTK   # K1.4: yarım kapanış
+    u = q.get("yon", 1)                                                                       # K2.5: -1 = short
+    pnl = (q["yar"] + NOT / 2 * (fiyat / q["g"] - 1) if q.get("yar") else NOT * u * (fiyat / q["g"] - 1)) - 2 * NOT * GTK   # K1.4: yarım kapanış
     h["gecmis"].append({"s": ad(s), "g": q["g"], "c": fiyat, "pnl": round(pnl, 3), "t": q["t"], "tk": int(time.time()), "neden": neden})
     h["gecmis"] = h["gecmis"][-300:]; h["son_k"][s] = time.time()
     log(f"{h['ad']} · {ad(s)} kapandı {pnl:+.3f} $ · {neden}")
@@ -94,9 +100,9 @@ def adim():                                                              # K2.0:
         for s, q in list(h["acik"].items()):
             c = fy.get(s)
             if not c: continue
-            if k == "O":                                                 # K2.3: stop %2, 30 dk
-                if c <= q["st"]: kapat(h, s, c * (1 - 2 * KAY), "⛔ stop")
-                elif time.time() - q["t"] > O_DK * 60: kapat(h, s, c * (1 - KAY), f"⌛ {O_DK} dk")
+            if k == "O":                                                 # K2.5: SHORT — stop %6 yukarı, 60 dk
+                if c >= q["st"]: kapat(h, s, c * (1 + 2 * KAY), "⛔ stop")
+                elif time.time() - q["t"] > O_DK * 60: kapat(h, s, c * (1 + KAY), f"⌛ {O_DK} dk")
                 continue
             if k == "F":                                                 # K2.1: %4'ten sonra iz
                 q["en"] = max(q.get("en", q["g"]), c)
@@ -237,11 +243,11 @@ def oi_tara(tk):                                                        # K2.3: 
         eski = [z for z in L if now - 17 * 60 <= z[0] <= now - 14 * 60]
         if not eski: continue
         t0, p0, oi0 = eski[0]; dp = p / p0 - 1; doi = oi / oi0 - 1
-        if dp < O_FIY or doi < O_OI: continue
+        if dp < O_FIY or doi >= O_OI: continue                         # K2.5: fiyat ≥+%2 ve OI düşmüş
         with KIL:
             if s in h["acik"] or len(h["acik"]) >= MAX or now - h["son_k"].get(s, 0) < 3600: continue
-            g = p * (1 + KAY); h["acik"][s] = {"g": g, "st": g * (1 - O_SL), "t": now}; h["son_k"][s] = now
-            log(f"{h['ad']} · 📈 {ad(s)} LONG @ {g:.6g} (15 dk fiyat +%{dp*100:.1f}, OI +%{doi*100:.1f})")
+            g = p * (1 - KAY); h["acik"][s] = {"g": g, "st": g * (1 + O_SL), "t": now, "yon": -1}; h["son_k"][s] = now
+            log(f"{h['ad']} · 📉 {ad(s)} SHORT @ {g:.6g} (15 dk fiyat +%{dp*100:.1f}, OI %{doi*100:+.1f})")
 def kayit_ozet():
     fs = sorted(os.listdir(KD)); mb = round(sum(os.path.getsize(os.path.join(KD, f)) for f in fs) / 1e6, 2)
     return {**KY, "dosya": len(fs), "mb": mb}
@@ -251,7 +257,7 @@ def veri():
     for k, h in H.items():
         g = h["gecmis"]; P = []
         for s, q in h["acik"].items():
-            c = X["fy"].get(s) or q["g"]; P.append({"s": ad(s), "g": q["g"], "c": c, "st": q["st"], "tik": q.get("tik", 0), "pnl": round(NOT * (c / q["g"] - 1) - NOT * GTK, 3), "t": q["t"]})
+            c = X["fy"].get(s) or q["g"]; P.append({"s": ad(s), "g": q["g"], "c": c, "st": q["st"], "tik": q.get("tik", 0), "pnl": round(NOT * q.get("yon", 1) * (c / q["g"] - 1) - NOT * GTK, 3), "t": q["t"]})
         o["H"][k] = {"ad": h["ad"], "n": len(g), "kaz": sum(1 for x in g if x["pnl"] > 0), "top": round(sum(x["pnl"] for x in g), 3), "acik_pnl": round(sum(p["pnl"] for p in P), 3),
                      "P": P, "bek": [{"s": ad(s) + " ⏳", "lim": b["ust"]} for s, b in h.get("fbek", {}).items()], "son": g[-15:][::-1]}
     return o
@@ -259,7 +265,7 @@ def veri():
 SAYFA = """<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kağıt Deneme</title>
 <style>body{margin:0;background:#0a0b0f;color:#eef1f7;font:14px/1.45 system-ui}.w{max-width:440px;margin:auto;padding:14px 16px 40px}.k{background:#12141b;border:1px solid #232735;border-radius:14px;padding:12px 14px;margin:8px 0}
 .g{color:#00c087}.r{color:#f6465d}.s{color:#7d8597;font-size:12px}h1{font-size:19px}h2{font-size:15px;margin:18px 0 6px}.ust{display:grid;grid-template-columns:1fr 1fr;gap:8px}.n{font:800 22px system-ui}</style></head>
-<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. 🕯️ uzun alt fitil → hemen gir (gerçek botun aynısı) · 🕯️✅ fitilden sonra kalın yeşil mum fitil tepesini geçince gir; %4'te kapatmaz, stop kâra çekilir ve zirveden %3 iz sürer. Stop fitil altı, en çok 6 sa (iz başlayınca 24 sa). · 📈 son 15 dk fiyat ≥+%2 ve açık pozisyon ≥+%2 → gir; stop %2, 30 dk sonra çık.</div>
+<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. 🕯️ uzun alt fitil → hemen gir (gerçek botun aynısı) · 🕯️✅ fitilden sonra kalın yeşil mum fitil tepesini geçince gir; %4'te kapatmaz, stop kâra çekilir ve zirveden %3 iz sürer. Stop fitil altı, en çok 6 sa (iz başlayınca 24 sa). · 📉 son 15 dk fiyat ≥+%2 ama açık pozisyon düşmüş (sahte yükseliş) → SHORT; stop %6, 60 dk sonra çık.</div>
 <div class=k id=rej></div><div class=ust id=ust></div><div id=det></div><h2>Kayıt</h2><div class="k s" id=log></div></div>
 <script>const f=(x,d=3)=>(x>0?'+':'')+Number(x).toFixed(d),c=x=>x>=0?'g':'r',sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 async function y(){try{const d=await(await fetch('api',{cache:'no-store'})).json();v.textContent=d.v;
