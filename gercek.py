@@ -238,6 +238,12 @@ def senkron(PS):
             else: log(f"⚠️ {ad(s)} borsada stop yok ve konamadı: {fy_}")
         u = q.get("u", -1)
         hedef = max(kq["stop"], q["giris"] * (1 - STOP_MAX)) if u == 1 else min(kq["stop"], q["giris"] * (1 + STOP_MAX))
+        try:                                                           # G2.7: açık işlemde de stop tasfiyenin önünde kalsın
+            liq = float((p or {}).get("liquidationPrice") or 0)
+            if liq > 0 and u * (q["giris"] - liq) > 0:
+                sinir = q["giris"] - 0.7 * (q["giris"] - liq)
+                if u * (hedef - sinir) < 0: hedef = sinir
+        except Exception: pass
         if q.get("stop") and abs(hedef / q["stop"] - 1) > 0.001 and u * (hedef - q["stop"]) > 0:      # kâr kilidi: stopu kâr yönüne taşı
             yeni_id, fy = plan_koy(x, cs_(s), q["adet"], hedef, u)
             if yeni_id:
