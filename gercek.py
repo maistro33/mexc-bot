@@ -1,4 +1,7 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G2.7 (16.12, KRİTİK): Bitget küçük coinlerde bakım marjı yüksek → 10x izole tasfiye ~%5'te geliyor, stop (%6/%9) ondan SONRA
+#       kaldığı için BR/O (ve önce SKYAI/LYN/POWER) TASFİYE oldu (−0,92..−1,0 $). Artık açılışta pozisyonun tasfiye fiyatı okunur, stop
+#       giriş→tasfiye yolunun %70'inden uzaksa oraya çekilir (log: 🛡️).
 # G2.6 (14.12, Sadık "koy sorun olmayacaksa"): TP_YUZDE ayarlıysa (sadece 🕯️ Uzun Fitil, %4) işlem açılır açılmaz borsaya girişin
 #       +%4'ünde reduce-only LİMİT satış emri konur → hızlı coinlerde (MIRA) piyasa emriyle geç/kaymalı satış yerine tam %4'ten satar.
 #       Limit dolarsa pozisyon kapanır ve "🎯 borsada TP doldu" yazılır; stop olursa ya da kağıt bot erken kapatırsa limit emir iptal edilir.
@@ -23,7 +26,7 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G2.6 (14.12)"
+GV = "G2.7 (16.12)"
 BOT, DOSYA_AD, BOT_AD = "DL", "gercek.json", "🟢 Dipten Long"     # G2.1: aynı modülün 2. kopyası 🎈 Pompa Sonu için (main.py ayarlar)
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
@@ -153,6 +156,12 @@ def ac(s, kq):
     if not p: log(f"⚠️ {ad(s)} emir gönderildi ama pozisyon görünmüyor ({(o or {}).get('id')})"); return
     g = float(p.get("entryPrice") or fiyat); adet = float(p["contracts"])
     st0 = max(kq["stop"], g * (1 - STOP_MAX)) if u == 1 else min(kq["stop"], g * (1 + STOP_MAX))
+    try:                                                               # G2.7: stop tasfiye fiyatının önünde olsun (yolun %70'i)
+        liq = float(p.get("liquidationPrice") or 0)
+        if liq > 0 and u * (g - liq) > 0:
+            sinir = g - 0.7 * (g - liq)
+            if u * (st0 - sinir) < 0: log(f"🛡️ {ad(s)} tasfiye {liq:g} çok yakın → stop {st0:g} yerine {sinir:g}"); st0 = sinir
+    except Exception: pass
     sid, sf = plan_koy(x, cs, adet, st0, u)
     tpid, tpf = tp_koy(x, cs, adet, g, u)
     with KIL: G["islem"][s] = {"u": u, "giris": g, "adet": adet, "t": int(time.time()), "kt": kq["t"], "stop": sf if sid else None, "sid": sid, "tpid": tpid, "tp": tpf}
