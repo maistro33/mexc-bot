@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U15.3 (16.12 19:40, Sadık "gerçek botu durdur ve sağlam bir strateji bul"): 📉 SY gerçekte YENİ işlem açmaz (ghs.DURDUR). Açıklar
+#       (stoplar borsada, iz sürme devam) kapanana kadar yönetilir. Gerçek SY sonucu: −2,04 $ (16.12 15:07–19:40). Kağıt SY/O devam.
 # U15.2 (16.12): /api/poz_gecmis?s=COIN — salt okunur Bitget pozisyon geçmişi (stop öncesi kapanma teşhisi).
 # U15.1 (16.12, Sadık "hedefi olması lazım, net kâr 0,40 olsa sonra iz sürme"): 📉 SY kâr kuralı — fiyat girişten %4,1 düşünce (≈ net +0,40 $)
 #       stop girişin %3 altına çekilir (≈ net +0,30 $ kilit), sonra en dip fiyattan %2 yukarıda iz sürer; iz başlayınca süre 60 dk → 6 sa.
@@ -124,13 +126,14 @@ _sy = importlib.util.spec_from_file_location("gercek_sy", os.path.join(os.path.d
 ghs = importlib.util.module_from_spec(_sy); _sy.loader.exec_module(ghs)   # U15.0: 📉 Sahte Yükseliş Short gerçek ikizi
 ghs.BOT, ghs.DOSYA_AD, ghs.BOT_AD = "SY", "gercek_sy.json", "📉 Sahte Yükseliş Short"
 ghs.MJ, ghs.LEV, ghs.MAXG, ghs.STOP_MAX, ghs.ZARAR_SINIR, ghs.TP_YUZDE = 1.0, 10, 4, 0.06, -3.0, None   # 10x tasfiye ~%9,5 > stop %6
+ghs.DURDUR = True                                                       # U15.3: Sadık "gerçek botu durdur" — yeni işlem yok, açıklar kapanana kadar yönetilir
 ghf.TP_YUZDE = 0.04                                                     # U14.1 (14.12, Sadık onayı): borsada +%4 reduce-only limit TP
 ghl.DURDUR = True                                                       # U14.0: 🎲 gerçekte yeni işlem yok
 ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U15.2 (16.12)"
+V = "U15.3 (16.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
