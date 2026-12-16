@@ -1,4 +1,7 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U16.1 (16.12 22:30, Sadık "az kâr kalıyor, iz sürmeyi kapatmak lazım"): 💥 LD iz sürme kaldırıldı → SABİT TP %4 (≈ net +0,40 $),
+#       borsaya reduceOnly limit emir olarak konur (kayma yok). Yoksa 60 dk sonra kapanır. Kayıt 46 sa gerçekçi simülasyon: iz %3 +3,09 $ →
+#       sabit TP %4 +3,48 $ (yarılar +0,44/+3,05, en iyisi). BASED: zirve +0,46 $ iken iz ile +0,17'de kapanmıştı.
 # U16.0 (16.12 19:50, Sadık "bütün yetkiyi veriyorum... bekleme şimdi başla ve büyüt"): 💵 GERÇEK PARA 💥 LİKİDASYON DEVAM SHORT.
 #       Kural: her dk, hacimli coinde son 15 dk fiyat ≤−%2 VE açık pozisyon (OI) ≤−%2 (long'lar tasfiye ediliyor) → SHORT.
 #       Stop %4 (tasfiyeye yakınsa G2.7 daha yakına çeker); fiyat %4 düşünce stop girişin %1 altına (kâra) çekilir, dipten %3 iz,
@@ -135,7 +138,7 @@ ghs.MJ, ghs.LEV, ghs.MAXG, ghs.STOP_MAX, ghs.ZARAR_SINIR, ghs.TP_YUZDE = 1.0, 10
 _ld = importlib.util.spec_from_file_location("gercek_ld", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
 gld = importlib.util.module_from_spec(_ld); _ld.loader.exec_module(gld)   # U16.0: 💥 Likidasyon Devam Short gerçek ikizi
 gld.BOT, gld.DOSYA_AD, gld.BOT_AD = "LD", "gercek_ld.json", "💥 Likidasyon Devam Short"
-gld.MJ, gld.LEV, gld.MAXG, gld.STOP_MAX, gld.ZARAR_SINIR, gld.TP_YUZDE = 1.0, 10, 3, 0.04, -3.0, None
+gld.MJ, gld.LEV, gld.MAXG, gld.STOP_MAX, gld.ZARAR_SINIR, gld.TP_YUZDE = 1.0, 10, 3, 0.04, -3.0, 0.04   # U16.1: borsada %4 limit TP
 ghs.DURDUR = True                                                       # U15.3: Sadık "gerçek botu durdur" — yeni işlem yok, açıklar kapanana kadar yönetilir
 ghf.TP_YUZDE = 0.04                                                     # U14.1 (14.12, Sadık onayı): borsada +%4 reduce-only limit TP
 ghl.DURDUR = True                                                       # U14.0: 🎲 gerçekte yeni işlem yok
@@ -143,7 +146,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U16.0 (16.12)"
+V = "U16.1 (16.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -608,12 +611,9 @@ def sy_dongu():                                                         # U15.0 
             for s, q in list(LD["acik"].items()):                       # U16.0 💥 yönet
                 c = fy.get(s)
                 if not c: continue
-                q["en"] = min(q.get("en", q["giris"]), c)
-                if not q.get("iz") and q["en"] <= q["giris"] * (1 - LD_HEDEF):
-                    q["iz"] = 1; q["tik"] = 1; log(f"🎯 {ad(s)} %4 kârda → stop kâra, iz başladı", LD)
-                if q.get("iz"): q["stop"] = min(q["stop"], q["giris"] * (1 - LD_KILIT), q["en"] * (1 + LD_IZ))
-                if c >= q["stop"]: kapat(s, c * (1 + KAYMA), f"🔒 iz stop (dip −%{(1 - q['en'] / q['giris']) * 100:.1f})" if q.get("iz") else "⛔ stop", H=LD)
-                elif time.time() - q["t"] > (LD_IZ_SAAT * 3600 if q.get("iz") else LD_DK * 60): kapat(s, c * (1 + KAYMA), "⌛ 6 sa" if q.get("iz") else f"⌛ {LD_DK} dk", H=LD)
+                if c <= q["giris"] * (1 - LD_HEDEF): kapat(s, q["giris"] * (1 - LD_HEDEF), "🎯 TP %4", H=LD)      # U16.1: sabit TP %4
+                elif c >= q["stop"]: kapat(s, c * (1 + KAYMA), "⛔ stop", H=LD)
+                elif time.time() - q["t"] > LD_DK * 60: kapat(s, c * (1 + KAYMA), f"⌛ {LD_DK} dk", H=LD)
             dk = int(time.time() // 60)
             if dk != son_dk and tk:
                 son_dk = dk; now = time.time(); kr = kripto_listesi()
@@ -630,7 +630,7 @@ def sy_dongu():                                                         # U15.0 
                     _, p0, oi0 = eski[0]; dp = p / p0 - 1; doi = oi / oi0 - 1
                     if dp <= -LD_FIY and doi <= -LD_OI and len(LD["acik"]) < LD_MAX and now - LD["son_kapanis"].get(s, 0) >= SY_BEKLE:   # U16.0 💥
                         g_ = p * (1 - KAYMA)
-                        ac(s, -1, p, f"💥 likidasyon devam: 15 dk fiyat %{dp*100:.1f}, OI %{doi*100:.1f} · stop %4 · %4'te kâra kilit + iz", H=LD, stop=g_ * (1 + LD_SL), adim=9, saat=1)
+                        ac(s, -1, p, f"💥 likidasyon devam: 15 dk fiyat %{dp*100:.1f}, OI %{doi*100:.1f} · stop %4 · TP %4", H=LD, stop=g_ * (1 + LD_SL), adim=9, saat=1)
                         LD["son_kapanis"][s] = now; dolu.add(s); continue
                     if dp >= SY_FIY and doi < 0 and len(SY["acik"]) < SY_MAX and now - SY["son_kapanis"].get(s, 0) >= SY_BEKLE:
                         g_ = p * (1 - KAYMA)
