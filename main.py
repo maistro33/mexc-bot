@@ -1,4 +1,7 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U15.1 (16.12, Sadık "hedefi olması lazım, net kâr 0,40 olsa sonra iz sürme"): 📉 SY kâr kuralı — fiyat girişten %4,1 düşünce (≈ net +0,40 $)
+#       stop girişin %3 altına çekilir (≈ net +0,30 $ kilit), sonra en dip fiyattan %2 yukarıda iz sürer; iz başlayınca süre 60 dk → 6 sa.
+#       Kayıt verisi 38 sa (kayma dahil): şu anki kural +0,37 $ → bu kural +1,26 $ (3 dönem −0,89/+1,78/+0,37 — hâlâ başa baş civarı).
 # U15.0 (16.12, Sadık "sahte yükseliş short iyi gidiyor... hemen gerçek botu ona çevir"): 💵 GERÇEK PARA 📉 SAHTE YÜKSELİŞ SHORT'a geçti.
 #       Kural (kağıt deneme O hesabının aynısı): her dk, hacimli coinde son 15 dk fiyat ≥+%2 AMA açık pozisyon (OI) düşmüş (yükseliş short
 #       kapanmasından, yeni para yok) → SHORT; stop %6 yukarı (borsada), TP yok, 60 dk sonra kapanır; aynı coine 1 sa tekrar yok, en çok 4.
@@ -126,7 +129,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U15.0 (16.12)"
+V = "U15.1 (16.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -150,6 +153,7 @@ FT = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(
 FT_FITIL, FT_HAC, FT_TP, FT_SAAT, FT_MAX = 0.03, 3.0, 0.04, 6, 4
 SY = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U15.0: 📉 Sahte Yükseliş Short
 SY_FIY, SY_SL, SY_DK, SY_MAX, SY_BEKLE = 0.02, 0.06, 60, 4, 3600
+SY_HEDEF, SY_KILIT, SY_IZ, SY_IZ_SAAT = 0.041, 0.03, 0.02, 6       # U15.1: %4,1 (≈+0,40 $) → stop %3 kâra, dipten %2 iz, 6 sa
 HL_AKTIF = False                                                        # U14.0: 🎲 yeni işlem açmaz
 HL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U12.0: 🎲 Sürekli Long
 HL_MAX, HL_SL, HL_TP, HL_SAAT = 4, 0.05, 0.05, 168
@@ -570,8 +574,12 @@ def sy_dongu():                                                         # U15.0 
             for s, q in list(SY["acik"].items()):                       # yönet (her 5 sn)
                 c = fy.get(s)
                 if not c: continue
-                if c >= q["stop"]: kapat(s, c * (1 + KAYMA), "⛔ stop", H=SY)
-                elif time.time() - q["t"] > SY_DK * 60: kapat(s, c * (1 + KAYMA), f"⌛ {SY_DK} dk", H=SY)
+                q["en"] = min(q.get("en", q["giris"]), c)                   # U15.1: hedef + iz
+                if not q.get("iz") and q["en"] <= q["giris"] * (1 - SY_HEDEF):
+                    q["iz"] = 1; q["tik"] = 1; log(f"🎯 {ad(s)} net ≈+0,40 $ hedefe ulaştı → stop kâra (≈+0,30 $), iz başladı", SY)
+                if q.get("iz"): q["stop"] = min(q["stop"], q["giris"] * (1 - SY_KILIT), q["en"] * (1 + SY_IZ))
+                if c >= q["stop"]: kapat(s, c * (1 + KAYMA), f"🔒 iz stop (dip −%{(1 - q['en'] / q['giris']) * 100:.1f})" if q.get("iz") else "⛔ stop", H=SY)
+                elif time.time() - q["t"] > (SY_IZ_SAAT * 3600 if q.get("iz") else SY_DK * 60): kapat(s, c * (1 + KAYMA), "⌛ 6 sa" if q.get("iz") else f"⌛ {SY_DK} dk", H=SY)
             dk = int(time.time() // 60)
             if dk != son_dk and tk:
                 son_dk = dk; now = time.time(); kr = kripto_listesi()

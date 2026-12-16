@@ -34,9 +34,10 @@
 # K2.6 (16.12, Sadık "ekle de... %4 kârdan sonra iz sürme"): 4. hesap 💥 L — LİKİDASYON DEVAM SHORT: son 15 dk fiyat ≤−%2 VE açık pozisyon ≤−%2
 #       (long'lar tasfiye ediliyor, düşüş devam eder) → SHORT; stop %6 yukarı; kâr %4'e ulaşınca stop girişin %1 altına (kâra) çekilir ve
 #       en dip fiyattan %3 geride iz sürer; en çok 6 sa. Aynı coine 1 sa tekrar yok, en çok 4. Kayıt 38 sa: 67 işlem +10,4 $ (%76 kâr, 3 dönem de +; az veri).
+# K2.7 (16.12): O = gerçek U15.1 ile aynı — %4,1 (≈+0,40 $) düşünce stop %3 kâra, dipten %2 iz, iz başlayınca 6 sa.
 import os, json, time, random, threading, traceback, requests, gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-KV = "K2.6 (16.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
+KV = "K2.7 (16.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -113,9 +114,12 @@ def adim():                                                              # K2.0:
                 if c >= q["st"]: kapat(h, s, c * (1 + 2 * KAY), f"🔒 iz stop (dip −%{(1 - q['en'] / q['g']) * 100:.1f})" if q.get("iz") else "⛔ stop")
                 elif time.time() - q["t"] > L_SAAT * 3600: kapat(h, s, c * (1 + KAY), "⌛ 6 sa")
                 continue
-            if k == "O":                                                 # K2.5: SHORT — stop %6 yukarı, 60 dk
-                if c >= q["st"]: kapat(h, s, c * (1 + 2 * KAY), "⛔ stop")
-                elif time.time() - q["t"] > O_DK * 60: kapat(h, s, c * (1 + KAY), f"⌛ {O_DK} dk")
+            if k == "O":                                                 # K2.7: SHORT — stop %6; %4,1'de kâra kilit %3 + dipten %2 iz
+                q["en"] = min(q.get("en", q["g"]), c)
+                if not q.get("iz") and q["en"] <= q["g"] * 0.959: q["iz"] = 1; q["tik"] = 1; log(f"{h['ad']} · 🎯 {ad(s)} +0,40 $ hedef: stop kâra, iz")
+                if q.get("iz"): q["st"] = min(q["st"], q["g"] * 0.97, q["en"] * 1.02)
+                if c >= q["st"]: kapat(h, s, c * (1 + 2 * KAY), f"🔒 iz stop (dip −%{(1 - q['en'] / q['g']) * 100:.1f})" if q.get("iz") else "⛔ stop")
+                elif time.time() - q["t"] > (6 * 3600 if q.get("iz") else O_DK * 60): kapat(h, s, c * (1 + KAY), "⌛ 6 sa" if q.get("iz") else f"⌛ {O_DK} dk")
                 continue
             if k == "F":                                                 # K2.1: %4'ten sonra iz
                 q["en"] = max(q.get("en", q["g"]), c)
