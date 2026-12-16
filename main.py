@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U15.2 (16.12): /api/poz_gecmis?s=COIN — salt okunur Bitget pozisyon geçmişi (stop öncesi kapanma teşhisi).
 # U15.1 (16.12, Sadık "hedefi olması lazım, net kâr 0,40 olsa sonra iz sürme"): 📉 SY kâr kuralı — fiyat girişten %4,1 düşünce (≈ net +0,40 $)
 #       stop girişin %3 altına çekilir (≈ net +0,30 $ kilit), sonra en dip fiyattan %2 yukarıda iz sürer; iz başlayınca süre 60 dk → 6 sa.
 #       Kayıt verisi 38 sa (kayma dahil): şu anki kural +0,37 $ → bu kural +1,26 $ (3 dönem −0,89/+1,78/+0,37 — hâlâ başa baş civarı).
@@ -129,7 +130,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U15.1 (16.12)"
+V = "U15.2 (16.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -480,6 +481,15 @@ class Panel(BaseHTTPRequestHandler):
         if not self._izin(): return
         yol = self.path.split("?")[0].rstrip("/")
         if yol == "/api": b, t = json.dumps(veri(), ensure_ascii=False).encode(), "application/json; charset=utf-8"
+        elif yol == "/api/poz_gecmis":                                  # U15.2: salt okunur — Bitget pozisyon geçmişi (kapanış/likidasyon teşhisi)
+            try:
+                sm = (self.path.split("s=")[1].split("&")[0].upper() + "USDT") if "s=" in self.path else None
+                q_ = {"productType": "USDT-FUTURES", "limit": "20"}
+                if sm: q_["symbol"] = sm
+                r_ = ghs.ex().private_mix_get_v2_mix_position_history_position(q_)
+                b = json.dumps((r_.get("data") or {}).get("list") or [], ensure_ascii=False).encode()
+            except Exception as e: b = json.dumps({"hata": str(e)[:200]}).encode()
+            t = "application/json; charset=utf-8"
         else: b, t = SAYFA.encode(), "text/html; charset=utf-8"
         self.send_response(200); self.send_header("Content-Type", t); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(b)
 
