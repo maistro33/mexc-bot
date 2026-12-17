@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# P1.0 panel (17.12 21:15, Sadık "tertemiz yap paneli"): sade Pompa Short paneli. Not: 6 $ pozisyonda yarım TP Bitget asgari miktarının altında
+#       kaldığı için gerçekte TEK TP %20 (tamamı) konur (G2.8 yedeği); kademeli TP kasa büyüyünce kendiliğinden devreye girer.
 # U17.0 (17.12 21:10, Sadık "bu strateji kafama yattı, hemen gerçeğe çevir, hiç bekleme"): 💵 GERÇEK PARA 🚀📉 POMPA SHORT (PP).
 #       Kural: 5 dk'da bir, 24 sa değişim ≥ +%30 olan kripto (24 sa hacim ≥1M $, delist hariç) → SHORT. Stop %20 yukarı (borsada; 3x tasfiye
 #       ~%28–33, G2.7 gerekirse yakına çeker). TP1 %20: yarısı kapanır (borsada limit) ve stop girişe çekilir; TP2 %35: kalan yarı (borsada limit);
@@ -158,7 +160,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U17.0 (17.12)"
+V = "U17.1 (17.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
