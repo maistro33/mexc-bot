@@ -37,7 +37,12 @@
 # K2.7 (16.12): O = gerçek U15.1 ile aynı — %4,1 (≈+0,40 $) düşünce stop %3 kâra, dipten %2 iz, iz başlayınca 6 sa.
 import os, json, time, random, threading, traceback, requests, gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-KV = "K2.7 (16.12)"; KVD = "K1.3"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
+# K3.0 (17.12, Sadık "ekle" + "diğerlerini kaldır"): kağıtta SADECE 🚀📉 POMPA SHORT. C/F/O/L kaldırıldı (eski kod: arsiv/kagit_btc_K2.7.py).
+#       Kural: 24 sa değişim ≥ +%30 olan kripto (24 sa hacim ≥1M $) → SHORT; stop %20 yukarı, TP %20 aşağı, en çok 3 gün; aynı coine 3 gün
+#       tekrar yok, en çok 3 işlem. Boyut gerçeğe göre: 2 $ marj × 3x = 6 $ pozisyon (tasfiye ~%30, stop %20 önünde). 5 dk'da bir tarar.
+#       Lab: 459 coin 125 gün (4 sa'e çevrilmiş 15 dk veri) 448 işlem +11 $ (2x, 1$ marj), 3 dönem +; 32 coin 400 gün +4,6 $. Fonlama modellenmedi.
+#       📼 Veri kaydedici (OI/emir defteri/long-short) aynen devam.
+KV = "K3.0 (17.12)"; KVD = "K3.0"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -45,11 +50,11 @@ ESKI = {"BTC", "ETH", "XRP", "ADA", "DOGE", "TRX", "LTC", "BCH", "BNB", "XLM", "
         "FIL", "NEAR", "SOL", "HBAR", "AAVE", "QNT", "ALGO", "VET", "ICP", "EOS", "XTZ", "THETA", "MKR", "AXS", "SAND", "MANA"}
 KL = os.getenv("DATA_DIR") or ("/data" if os.path.isdir("/data") else ".")
 DOSYA = os.path.join(KL, "kagit_btc.json")
-H = {k: {"ad": a, "acik": {}, "bek": {}, "gecmis": [], "son_k": {}} for k, a in (("C", "🕯️ Uzun fitil (gerçeğin aynısı)"), ("F", "🕯️✅ Teyitli fitil"))}
-H["F"]["fbek"] = {}
-H["O"] = {"ad": "📉 Sahte yükseliş SHORT", "acik": {}, "bek": {}, "gecmis": [], "son_k": {}}
+H = {"P": {"ad": "🚀📉 Pompa SHORT (24 sa +%30)", "acik": {}, "bek": {}, "gecmis": [], "son_k": {}}}   # K3.0
+P_ESIK, P_SL, P_TP, P_GUN, P_MAX, P_HAC, P_NOT = 0.30, 0.20, 0.20, 3, 3, 1e6, 6.0
+
 O_FIY, O_OI, O_SL, O_DK = 0.02, 0.0, 0.06, 60
-H["L"] = {"ad": "💥 Likidasyon devam SHORT", "acik": {}, "bek": {}, "gecmis": [], "son_k": {}}
+
 L_FIY, L_OI, L_SL, L_TP, L_IZ, L_SAAT = 0.02, 0.02, 0.06, 0.04, 0.03, 6
 X = {"btc": None, "ema": None, "fy": {}, "t0": int(time.time()), "log": [], "hata": None}
 KIL = threading.Lock()
@@ -77,8 +82,7 @@ def yukle():
     try:
         with open(DOSYA) as f: d = json.load(f)
         if d.get("kv") != KVD: log("🔄 sayaçlar sıfırlandı (yeni sürüm)"); return    # K1.3: sürüm değişince sıfırdan
-        if d["H"].get("O", {}).get("ad") != H["O"]["ad"]: d["H"].pop("O", None)                # K2.5: O yeni kural → sıfırdan
-        for k in H: a_ = H[k]["ad"]; H[k].update(d["H"].get(k, {})); H[k]["ad"] = a_; H[k].setdefault("fbek", {}) if k == "F" else None
+        for k in H: a_ = H[k]["ad"]; H[k].update(d["H"].get(k, {})); H[k]["ad"] = a_
         X["t0"] = d.get("t0", X["t0"]); X["log"] = d.get("log", [])
     except Exception: pass
 
@@ -92,48 +96,35 @@ def btc_rejim():                                                        # BTC 1 
 
 def kapat(h, s, fiyat, neden):
     q = h["acik"].pop(s)
-    u = q.get("yon", 1)                                                                       # K2.5: -1 = short
-    pnl = (q["yar"] + NOT / 2 * (fiyat / q["g"] - 1) if q.get("yar") else NOT * u * (fiyat / q["g"] - 1)) - 2 * NOT * GTK   # K1.4: yarım kapanış
+    u = q.get("yon", 1); N = q.get("not", NOT)                                                # K3.0: pozisyon boyu işlem başına
+    pnl = N * u * (fiyat / q["g"] - 1) - 2 * N * GTK
     h["gecmis"].append({"s": ad(s), "g": q["g"], "c": fiyat, "pnl": round(pnl, 3), "t": q["t"], "tk": int(time.time()), "neden": neden})
     h["gecmis"] = h["gecmis"][-300:]; h["son_k"][s] = time.time()
     log(f"{h['ad']} · {ad(s)} kapandı {pnl:+.3f} $ · {neden}")
 
-def adim():                                                              # K2.0: sadece C ve F — sabit TP %4, 6 sa
+def adim():                                                              # K3.0: sadece 🚀📉 Pompa SHORT
     tk = get("tickers") or []
-    fy = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}; X["fy"] = fy
+    fy = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}; X["fy"] = fy; X["tk"] = tk
     if not fy: return
-    for k, h in H.items():
-        for s, q in list(h["acik"].items()):
-            c = fy.get(s)
-            if not c: continue
-            if k == "L":                                                 # K2.6: SHORT — %4 kârdan sonra iz %3
-                q["en"] = min(q.get("en", q["g"]), c)
-                if not q.get("iz") and q["en"] <= q["g"] * (1 - L_TP):
-                    q["iz"] = 1; q["tik"] = 1; log(f"{h['ad']} · 🔒 {ad(s)} %4 kârda: stop kâra, iz başladı")
-                if q.get("iz"): q["st"] = min(q["st"], q["g"] * 0.99, q["en"] * (1 + L_IZ))
-                if c >= q["st"]: kapat(h, s, c * (1 + 2 * KAY), f"🔒 iz stop (dip −%{(1 - q['en'] / q['g']) * 100:.1f})" if q.get("iz") else "⛔ stop")
-                elif time.time() - q["t"] > L_SAAT * 3600: kapat(h, s, c * (1 + KAY), "⌛ 6 sa")
-                continue
-            if k == "O":                                                 # K2.7: SHORT — stop %6; %4,1'de kâra kilit %3 + dipten %2 iz
-                q["en"] = min(q.get("en", q["g"]), c)
-                if not q.get("iz") and q["en"] <= q["g"] * 0.959: q["iz"] = 1; q["tik"] = 1; log(f"{h['ad']} · 🎯 {ad(s)} +0,40 $ hedef: stop kâra, iz")
-                if q.get("iz"): q["st"] = min(q["st"], q["g"] * 0.97, q["en"] * 1.02)
-                if c >= q["st"]: kapat(h, s, c * (1 + 2 * KAY), f"🔒 iz stop (dip −%{(1 - q['en'] / q['g']) * 100:.1f})" if q.get("iz") else "⛔ stop")
-                elif time.time() - q["t"] > (6 * 3600 if q.get("iz") else O_DK * 60): kapat(h, s, c * (1 + KAY), "⌛ 6 sa" if q.get("iz") else f"⌛ {O_DK} dk")
-                continue
-            if k == "F":                                                 # K2.1: %4'ten sonra iz
-                q["en"] = max(q.get("en", q["g"]), c)
-                if not q.get("iz") and q["en"] >= q["g"] * (1 + F_TP):
-                    q["iz"] = 1; q["tik"] = 1; log(f"{h['ad']} · 🔒 {ad(s)} %4 geçti: stop kâra, iz başladı")
-                if q.get("iz"): q["st"] = max(q["st"], q["g"] * 1.01, q["en"] * 0.97)
-                if c <= q["st"]: kapat(h, s, c * (1 - 2 * KAY), f"🔒 iz stop (zirve +%{(q['en'] / q['g'] - 1) * 100:.1f})" if q.get("iz") else "⛔ stop")
-                elif time.time() - q["t"] > (24 if q.get("iz") else F_SAAT) * 3600: kapat(h, s, c * (1 - KAY), "⌛ süre")
-                continue
-            if c <= q["st"]: kapat(h, s, c * (1 - 2 * KAY), "⛔ stop")
-            elif c >= q["g"] * (1 + F_TP): kapat(h, s, c, f"🎯 TP %{F_TP*100:g}")
-            elif time.time() - q["t"] > F_SAAT * 3600: kapat(h, s, c * (1 - KAY), "⌛ süre")
+    h = H["P"]
+    for s, q in list(h["acik"].items()):
+        c = fy.get(s)
+        if not c: continue
+        if c >= q["st"]: kapat(h, s, c * (1 + 2 * KAY), "⛔ stop %20")
+        elif c <= q["g"] * (1 - P_TP): kapat(h, s, q["g"] * (1 - P_TP), "🎯 TP %20")
+        elif time.time() - q["t"] > P_GUN * 86400: kapat(h, s, c * (1 + KAY), f"⌛ {P_GUN} gün")
 
-F_FITIL, F_HAC, F_TP, F_SAAT = 0.03, 3.0, 0.04, 6
+def pompa_tara():                                                       # K3.0: 24 sa ≥ +%30 → SHORT
+    h = H["P"]; kr = kripto(); now = time.time()
+    for x in X.get("tk") or []:
+        s = x["symbol"]
+        try: ch = float(x.get("change24h") or 0); p = float(x["lastPr"]); v = float(x.get("usdtVolume") or 0)
+        except Exception: continue
+        if s not in kr or ad(s) in ESKI or ch < P_ESIK or v < P_HAC or p <= 0: continue
+        if s in h["acik"] or len(h["acik"]) >= P_MAX or now - h["son_k"].get(s, 0) < P_GUN * 86400: continue
+        g = p * (1 - KAY); h["acik"][s] = {"g": g, "st": g * (1 + P_SL), "t": now, "yon": -1, "not": P_NOT}; h["son_k"][s] = now
+        log(f"{h['ad']} · 🚀📉 {ad(s)} SHORT @ {g:.6g} (24 sa +%{ch*100:.0f}, hacim {v/1e6:.1f}M $) · stop {g*(1+P_SL):.6g} · TP {g*(1-P_TP):.6g}")
+
 def fitil_tara():                                                       # K1.2: son kapanan 5 dk mumda uzun alt fitil
     h, hf = H["C"], H["F"]
     tk = get("tickers") or []; kr = kripto()
@@ -187,13 +178,15 @@ def dongu():
     while True:
         try:
             if time.time() - son > 300: btc_rejim(); son = time.time()
-            b5 = int((time.time() - 8) // 300)
-            if b5 != son5:
+            b5 = int((time.time() - 8) // 300); b5_yeni = b5 != son5
+            if b5_yeni:
                 son5 = b5
-                try:
-                    fitil_tara(); teyit_kontrol()
-                except Exception as e: X["hata"] = "fitil: " + str(e)[:100]
-            with KIL: adim(); kaydet()
+            with KIL:
+                adim()
+                if b5_yeni:
+                    try: pompa_tara()
+                    except Exception as e: X["hata"] = "pompa: " + str(e)[:100]
+                kaydet()
             X["hata"] = None
         except Exception as e: X["hata"] = str(e)[:150]; traceback.print_exc()
         time.sleep(10)
@@ -223,8 +216,6 @@ def kaydedici():
         try:
             tk = get("tickers") or []; kr = kripto(); ts = int(t0)
             tk = [x for x in tk if x["symbol"] in kr and float(x.get("usdtVolume") or 0) >= MIN_HAC]
-            try: oi_tara(tk)
-            except Exception as e: X["hata"] = "oi: " + str(e)[:100]
             kyaz("tk", [[ts, ad(x["symbol"]), x["lastPr"], x.get("holdingAmount", ""), x.get("fundingRate", ""), x.get("bidSz", ""), x.get("askSz", ""), round(float(x["usdtVolume"]))] for x in tk])
             sec = [x["symbol"] for x in sorted(tk, key=lambda x: -float(x["usdtVolume"])) if ad(x["symbol"]) not in ESKI][:40]
             with KIL: ek = [s for h in H.values() for s in list(h["acik"]) + list(h.get("fbek", {}))]
@@ -280,7 +271,7 @@ def veri():
     for k, h in H.items():
         g = h["gecmis"]; P = []
         for s, q in h["acik"].items():
-            c = X["fy"].get(s) or q["g"]; P.append({"s": ad(s), "g": q["g"], "c": c, "st": q["st"], "tik": q.get("tik", 0), "pnl": round(NOT * q.get("yon", 1) * (c / q["g"] - 1) - NOT * GTK, 3), "t": q["t"]})
+            c = X["fy"].get(s) or q["g"]; P.append({"s": ad(s), "g": q["g"], "c": c, "st": q["st"], "tik": q.get("tik", 0), "pnl": round(q.get("not", NOT) * q.get("yon", 1) * (c / q["g"] - 1) - q.get("not", NOT) * GTK, 3), "t": q["t"]})
         o["H"][k] = {"ad": h["ad"], "n": len(g), "kaz": sum(1 for x in g if x["pnl"] > 0), "top": round(sum(x["pnl"] for x in g), 3), "acik_pnl": round(sum(p["pnl"] for p in P), 3),
                      "P": P, "bek": [{"s": ad(s) + " ⏳", "lim": b["ust"]} for s, b in h.get("fbek", {}).items()], "son": g[-15:][::-1]}
     return o
@@ -288,13 +279,13 @@ def veri():
 SAYFA = """<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kağıt Deneme</title>
 <style>body{margin:0;background:#0a0b0f;color:#eef1f7;font:14px/1.45 system-ui}.w{max-width:440px;margin:auto;padding:14px 16px 40px}.k{background:#12141b;border:1px solid #232735;border-radius:14px;padding:12px 14px;margin:8px 0}
 .g{color:#00c087}.r{color:#f6465d}.s{color:#7d8597;font-size:12px}h1{font-size:19px}h2{font-size:15px;margin:18px 0 6px}.ust{display:grid;grid-template-columns:1fr 1fr;gap:8px}.n{font:800 22px system-ui}</style></head>
-<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. 🕯️ uzun alt fitil → hemen gir (gerçek botun aynısı) · 🕯️✅ fitilden sonra kalın yeşil mum fitil tepesini geçince gir; %4'te kapatmaz, stop kâra çekilir ve zirveden %3 iz sürer. Stop fitil altı, en çok 6 sa (iz başlayınca 24 sa). · 📉 son 15 dk fiyat ≥+%2 ama açık pozisyon düşmüş (sahte yükseliş) → SHORT; stop %6, 60 dk sonra çık. · 💥 15 dk fiyat ≤−%2 ve açık pozisyon ≤−%2 (likidasyon) → SHORT; stop %6, %4 kârdan sonra dipten %3 iz.</div>
+<body><div class=w><h1>🧪 Kağıt Deneme <span class=s id=v></span></h1><div class=s>Sadece kağıt — gerçek para yok. 🚀📉 Pompa SHORT: 24 saatte +%30'dan fazla yükselen coine SHORT; stop %20 yukarı, TP %20 aşağı, en çok 3 gün. İşlem başı 2 $ × 3x (6 $ pozisyon), en çok 3 işlem. Aynı coine 3 gün tekrar yok. 📼 Veri kaydı devam ediyor.</div>
 <div class=k id=rej></div><div class=ust id=ust></div><div id=det></div><h2>Kayıt</h2><div class="k s" id=log></div></div>
 <script>const f=(x,d=3)=>(x>0?'+':'')+Number(x).toFixed(d),c=x=>x>=0?'g':'r',sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 async function y(){try{const d=await(await fetch('api',{cache:'no-store'})).json();v.textContent=d.v;
 rej.innerHTML=d.btc?`BTC ${d.btc.toFixed(0)} · EMA72sa ${d.ema.toFixed(0)} → ${d.rejim?'<b class=g>₿ filtre AÇIK (yeni işlem açar)</b>':'<b class=r>₿ filtre KAPALI (yeni işlem açmaz)</b>'}`:'BTC okunuyor…';if(d.kayit)rej.innerHTML+=`<div class=s>📼 Veri kaydı: ${d.kayit.tk} fiyat/OI · ${d.kayit.ob} emir defteri · ${d.kayit.ls} long/short satırı · ${d.kayit.mb} MB${d.kayit.hata?' · <span class=r>'+d.kayit.hata+'</span>':''}</div>`;
-ust.innerHTML=['C','F','O','L'].map(k=>{const h=d.H[k];return `<div class=k><div class=s>${h.ad}</div><div class="n ${c(h.top)}">${f(h.top,2)} $</div><div class=s>${h.n} kapanan · ${h.kaz} kâr<br>açık ${h.P.length}: <span class=${c(h.acik_pnl)}>${f(h.acik_pnl,2)}</span></div></div>`}).join('');
-det.innerHTML=['C','F','O','L'].map(k=>{const h=d.H[k];return `<h2>${h.ad}</h2>`+(h.P.map(p=>`<div class=k><b>${p.s}</b> <span class="${c(p.pnl)}">${f(p.pnl)} $</span><div class=s>giriş ${p.g.toPrecision(5)} → ${p.c.toPrecision(5)} · stop ${p.st.toPrecision(5)}${p.tik?' · TP'+p.tik+' ✓':''}</div></div>`).join('')||'<div class="k s">Açık işlem yok</div>')+(h.bek.length?`<div class=s>⏳ teyit bekleniyor: ${h.bek.map(b=>b.s).join(', ')}</div>`:'')+(h.son.length?`<div class="k s">${h.son.map(x=>`${sa(x.tk)} · <b>${x.s}</b> <span class=${c(x.pnl)}>${f(x.pnl)}</span> · ${x.neden}`).join('<br>')}</div>`:'')}).join('');
+ust.innerHTML=Object.keys(d.H).map(k=>{const h=d.H[k];return `<div class=k><div class=s>${h.ad}</div><div class="n ${c(h.top)}">${f(h.top,2)} $</div><div class=s>${h.n} kapanan · ${h.kaz} kâr<br>açık ${h.P.length}: <span class=${c(h.acik_pnl)}>${f(h.acik_pnl,2)}</span></div></div>`}).join('');
+det.innerHTML=Object.keys(d.H).map(k=>{const h=d.H[k];return `<h2>${h.ad}</h2>`+(h.P.map(p=>`<div class=k><b>${p.s}</b> <span class="${c(p.pnl)}">${f(p.pnl)} $</span><div class=s>giriş ${p.g.toPrecision(5)} → ${p.c.toPrecision(5)} · stop ${p.st.toPrecision(5)}${p.tik?' · TP'+p.tik+' ✓':''}</div></div>`).join('')||'<div class="k s">Açık işlem yok</div>')+(h.bek.length?`<div class=s>⏳ teyit bekleniyor: ${h.bek.map(b=>b.s).join(', ')}</div>`:'')+(h.son.length?`<div class="k s">${h.son.map(x=>`${sa(x.tk)} · <b>${x.s}</b> <span class=${c(x.pnl)}>${f(x.pnl)}</span> · ${x.neden}`).join('<br>')}</div>`:'')}).join('');
 log.innerHTML=d.log.map(l=>sa(l[0])+' · '+l[1]).join('<br>')}catch(e){}}y();setInterval(y,5000)</script></body></html>"""
 
 class S(BaseHTTPRequestHandler):
