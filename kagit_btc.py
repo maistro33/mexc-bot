@@ -45,7 +45,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # K3.1 (17.12, Sadık "TP'den sonra başka TP olacak mı"): iki kademeli TP — %20'de yarısı kapanır, kalan için stop girişe çekilir,
 #       kalan yarı %35'te kapanır (yoksa 3 gün sonunda). Lab: 459 coin +30,9 $ (3 dönem +13,6/+11,6/+5,8) vs tek TP %20 +22,2 $;
 #       32 coin 400 gün +12,5 $ vs +15,1 $ — en dengeli seçenek.
-KV = "K3.1 (17.12)"; KVD = "K3.0"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
+# K3.2 (17.12, Sadık "TP'leri de ekleseydin, nerede TP olacak, eski panel gibi"): sayfada her açık işlemde TP1/TP2 fiyatı ve kalan süre.
+KV = "K3.2 (17.12)"; KVD = "K3.0"                           # KVD: veri uyumu (değişmezse sayaçlar korunur)
 BG = "https://api.bitget.com/api/v2/mix/market/"
 NOT, LEV, MAX, SL, TP, SAAT, LIM, LIM_SN = 10.0, 10, 4, 0.05, 0.05, 168, 0.01, 1800
 GTK, KAY, MIN_HAC = 0.0006, 0.0005, 3e6
@@ -277,7 +278,7 @@ def veri():
     for k, h in H.items():
         g = h["gecmis"]; P = []
         for s, q in h["acik"].items():
-            c = X["fy"].get(s) or q["g"]; P.append({"s": ad(s), "g": q["g"], "c": c, "st": q["st"], "tik": q.get("tik", 0), "pnl": round(q.get("yar", 0.0) + q.get("kalan", 1.0) * q.get("not", NOT) * q.get("yon", 1) * (c / q["g"] - 1) - q.get("not", NOT) * GTK, 3), "t": q["t"]})
+            c = X["fy"].get(s) or q["g"]; P.append({"s": ad(s), "g": q["g"], "c": c, "st": q["st"], "tik": q.get("tik", 0), "tp1": q["g"] * (1 - P_TP), "tp2": q["g"] * (1 - P_TP2), "bitis": q["t"] + P_GUN * 86400, "pnl": round(q.get("yar", 0.0) + q.get("kalan", 1.0) * q.get("not", NOT) * q.get("yon", 1) * (c / q["g"] - 1) - q.get("not", NOT) * GTK, 3), "t": q["t"]})
         o["H"][k] = {"ad": h["ad"], "n": len(g), "kaz": sum(1 for x in g if x["pnl"] > 0), "top": round(sum(x["pnl"] for x in g), 3), "acik_pnl": round(sum(p["pnl"] for p in P), 3),
                      "P": P, "bek": [{"s": ad(s) + " ⏳", "lim": b["ust"]} for s, b in h.get("fbek", {}).items()], "son": g[-15:][::-1]}
     return o
@@ -291,7 +292,7 @@ SAYFA = """<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=vie
 async function y(){try{const d=await(await fetch('api',{cache:'no-store'})).json();v.textContent=d.v;
 rej.innerHTML=d.btc?`BTC ${d.btc.toFixed(0)} · EMA72sa ${d.ema.toFixed(0)} → ${d.rejim?'<b class=g>₿ filtre AÇIK (yeni işlem açar)</b>':'<b class=r>₿ filtre KAPALI (yeni işlem açmaz)</b>'}`:'BTC okunuyor…';if(d.kayit)rej.innerHTML+=`<div class=s>📼 Veri kaydı: ${d.kayit.tk} fiyat/OI · ${d.kayit.ob} emir defteri · ${d.kayit.ls} long/short satırı · ${d.kayit.mb} MB${d.kayit.hata?' · <span class=r>'+d.kayit.hata+'</span>':''}</div>`;
 ust.innerHTML=Object.keys(d.H).map(k=>{const h=d.H[k];return `<div class=k><div class=s>${h.ad}</div><div class="n ${c(h.top)}">${f(h.top,2)} $</div><div class=s>${h.n} kapanan · ${h.kaz} kâr<br>açık ${h.P.length}: <span class=${c(h.acik_pnl)}>${f(h.acik_pnl,2)}</span></div></div>`}).join('');
-det.innerHTML=Object.keys(d.H).map(k=>{const h=d.H[k];return `<h2>${h.ad}</h2>`+(h.P.map(p=>`<div class=k><b>${p.s}</b> <span class="${c(p.pnl)}">${f(p.pnl)} $</span><div class=s>giriş ${p.g.toPrecision(5)} → ${p.c.toPrecision(5)} · stop ${p.st.toPrecision(5)}${p.tik?' · TP'+p.tik+' ✓':''}</div></div>`).join('')||'<div class="k s">Açık işlem yok</div>')+(h.bek.length?`<div class=s>⏳ teyit bekleniyor: ${h.bek.map(b=>b.s).join(', ')}</div>`:'')+(h.son.length?`<div class="k s">${h.son.map(x=>`${sa(x.tk)} · <b>${x.s}</b> <span class=${c(x.pnl)}>${f(x.pnl)}</span> · ${x.neden}`).join('<br>')}</div>`:'')}).join('');
+det.innerHTML=Object.keys(d.H).map(k=>{const h=d.H[k];return `<h2>${h.ad}</h2>`+(h.P.map(p=>`<div class=k><b>${p.s}</b> <span class="${c(p.pnl)}">${f(p.pnl)} $</span><div class=s>giriş ${p.g.toPrecision(5)} → şimdi ${p.c.toPrecision(5)}<br>⛔ stop ${p.st.toPrecision(5)}${p.tik?' (girişe çekildi)':''}<br>🎯 TP1 ${p.tp1.toPrecision(5)} (%20, yarısı)${p.tik?' ✓':''} · 🎯🎯 TP2 ${p.tp2.toPrecision(5)} (%35)<br>⌛ en geç ${sa(p.bitis)}</div></div>`).join('')||'<div class="k s">Açık işlem yok</div>')+(h.bek.length?`<div class=s>⏳ teyit bekleniyor: ${h.bek.map(b=>b.s).join(', ')}</div>`:'')+(h.son.length?`<div class="k s">${h.son.map(x=>`${sa(x.tk)} · <b>${x.s}</b> <span class=${c(x.pnl)}>${f(x.pnl)}</span> · ${x.neden}`).join('<br>')}</div>`:'')}).join('');
 log.innerHTML=d.log.map(l=>sa(l[0])+' · '+l[1]).join('<br>')}catch(e){}}y();setInterval(y,5000)</script></body></html>"""
 
 class S(BaseHTTPRequestHandler):
