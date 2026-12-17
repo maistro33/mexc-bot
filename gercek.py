@@ -1,4 +1,6 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G2.8 (17.12): TP_KADEME = [(yüzde, oran), ...] ayarlıysa borsaya birden çok reduceOnly limit TP konur (ör. %20'de yarı, %35'te yarı).
+#       Kademeli TP konamazsa tek TP (ilk kademe, tüm adet) denenir. Kapanışta hepsi iptal edilir.
 # G2.7 (16.12, KRİTİK): Bitget küçük coinlerde bakım marjı yüksek → 10x izole tasfiye ~%5'te geliyor, stop (%6/%9) ondan SONRA
 #       kaldığı için BR/O (ve önce SKYAI/LYN/POWER) TASFİYE oldu (−0,92..−1,0 $). Artık açılışta pozisyonun tasfiye fiyatı okunur, stop
 #       giriş→tasfiye yolunun %70'inden uzaksa oraya çekilir (log: 🛡️).
@@ -26,10 +28,11 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G2.7 (16.12)"
+GV = "G2.8 (17.12)"
 BOT, DOSYA_AD, BOT_AD = "DL", "gercek.json", "🟢 Dipten Long"     # G2.1: aynı modülün 2. kopyası 🎈 Pompa Sonu için (main.py ayarlar)
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
+TP_KADEME = None                                                # G2.8: [(0.20, 0.5), (0.35, 0.5)] gibi
 TP_YUZDE = None                                                  # G2.6: borsada limit TP (ör. 0.04); None = yok
 STOP_MAX = 0.28                                                  # G1.2: borsa stopu en fazla girişin %28 üstü (3x izole tasfiye ~%31 — tasfiyeden önce stop)
 KIL = threading.RLock()
@@ -123,9 +126,32 @@ def tp_koy(x, cs, adet, g, u):                                          # G2.6: 
     except Exception as e: return None, str(e)[:120]
 
 def tp_iptal(x, cs, q):
-    if q.get("tpid"):
-        try: x.cancel_order(q["tpid"], cs)
+    for oid in ([q["tpid"]] if q.get("tpid") else []) + list(q.get("tpids") or []):
+        try: x.cancel_order(oid, cs)
         except Exception: pass
+
+def tp_kademe_koy(x, cs, adet, g, u):                                   # G2.8: birden çok limit TP
+    ids, fys = [], []
+    try:
+        kalan = adet
+        for i, (yz, oran) in enumerate(TP_KADEME):
+            a = kalan if i == len(TP_KADEME) - 1 else float(x.amount_to_precision(cs, adet * oran))
+            fy = float(x.price_to_precision(cs, g * (1 + yz * u)))
+            o = x.create_order(cs, "limit", "sell" if u == 1 else "buy", a, fy, {"reduceOnly": True, "marginMode": "isolated"})
+            oid = o.get("id") or (o.get("info") or {}).get("orderId")
+            if not oid: raise Exception(str(o)[:80])
+            ids.append(oid); fys.append(fy); kalan = float(x.amount_to_precision(cs, kalan - a))
+        return ids, fys, None
+    except Exception as e:
+        for oid in ids:
+            try: x.cancel_order(oid, cs)
+            except Exception: pass
+        try:                                                           # yedek: tek TP, ilk kademe, tüm adet
+            fy = float(x.price_to_precision(cs, g * (1 + TP_KADEME[0][0] * u)))
+            o = x.create_order(cs, "limit", "sell" if u == 1 else "buy", adet, fy, {"reduceOnly": True, "marginMode": "isolated"})
+            oid = o.get("id") or (o.get("info") or {}).get("orderId")
+            return ([oid] if oid else []), [fy], "kademeli olmadı, tek TP: " + str(e)[:60]
+        except Exception as e2: return [], [], str(e2)[:100]
 
 def kaldirac(x, cs):
     sym = cs.split("/")[0] + "USDT"; base = {"symbol": sym, "productType": "USDT-FUTURES", "marginCoin": "USDT"}; hata = ""
@@ -163,10 +189,13 @@ def ac(s, kq):
             if u * (st0 - sinir) < 0: log(f"🛡️ {ad(s)} tasfiye {liq:g} çok yakın → stop {st0:g} yerine {sinir:g}"); st0 = sinir
     except Exception: pass
     sid, sf = plan_koy(x, cs, adet, st0, u)
-    tpid, tpf = tp_koy(x, cs, adet, g, u)
-    with KIL: G["islem"][s] = {"u": u, "giris": g, "adet": adet, "t": int(time.time()), "kt": kq["t"], "stop": sf if sid else None, "sid": sid, "tpid": tpid, "tp": tpf}
+    tpids, tpler, tpnot = [], [], None
+    if TP_KADEME: tpids, tpler, tpnot = tp_kademe_koy(x, cs, adet, g, u); tpid, tpf = None, (tpler[0] if tpler else None)
+    else: tpid, tpf = tp_koy(x, cs, adet, g, u)
+    with KIL: G["islem"][s] = {"u": u, "giris": g, "adet": adet, "t": int(time.time()), "kt": kq["t"], "stop": sf if sid else None, "sid": sid, "tpid": tpid, "tpids": tpids, "tp": tpf, "tpler": tpler}
     log(f"✅ {ad(s)} GERÇEK {'LONG' if u == 1 else 'SHORT'} @ {g:g} · {adet:g} adet · {MJ:g} $ × {LEV}x" + (f" · borsada stop {sf:g}" if sid else f" · 🚨 STOP KONAMADI ({sf}) — Bitget'ten elle stop koy!")
-        + (f" · borsada TP limit {tpf:g}" if tpid else (f" · ⚠️ TP limit konamadı ({tpf})" if TP_YUZDE else "")))
+        + (f" · borsada TP limit {tpf:g}" if tpid else (f" · ⚠️ TP limit konamadı ({tpf})" if TP_YUZDE else ""))
+        + ((f" · borsada TP {' / '.join(f'{v:g}' for v in tpler)}" + (f" ⚠️ {tpnot}" if tpnot else "")) if TP_KADEME and tpids else (f" · ⚠️ TP konamadı ({tpnot})" if TP_KADEME else "")))
     kaydet()
 
 def kapandi(s, neden):
@@ -278,5 +307,5 @@ def veri():
     with KIL:
         return {"v": GV, "bot": BOT_AD, "hazir": hazir(), "sifre": sifre_var(), "hata": X["hata"], "bakiye": X["bakiye"], "zarar": round(G["zarar"], 3), "sinir": ZARAR_SINIR, "dur": DURDUR,
                 "mj": MJ, "lev": LEV, "maxg": MAXG,
-                "P": [{"s": ad(s), "yon": "LONG" if q.get("u", -1) == 1 else "SHORT", "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "tp": q.get("tp"), "t": q["t"], "borsa": (X.get("borsa_sl") or {}).get(s), **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
+                "P": [{"s": ad(s), "yon": "LONG" if q.get("u", -1) == 1 else "SHORT", "giris": q["giris"], "adet": q["adet"], "stop": q.get("stop"), "tp": q.get("tp"), "tpler": q.get("tpler"), "t": q["t"], "borsa": (X.get("borsa_sl") or {}).get(s), **(X["poz"].get(s) or {})} for s, q in G["islem"].items()],
                 "bsl_hata": X.get("bsl_hata"), "son": G["gecmis"][-20:][::-1], "log": G["log"][-20:][::-1]}
