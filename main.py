@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U17.2 (17.12 21:20): KRİTİK — PP açılınca hemen kaydedilir (önceden restartta kağıt kaybolup gerçek NOT/INIT 'kağıt bot kapattı' ile kapanmıştı).
+#       Panel P2.0: tamamen yeni, sadece Pompa Short.
 # P1.0 panel (17.12 21:15, Sadık "tertemiz yap paneli"): sade Pompa Short paneli. Not: 6 $ pozisyonda yarım TP Bitget asgari miktarının altında
 #       kaldığı için gerçekte TEK TP %20 (tamamı) konur (G2.8 yedeği); kademeli TP kasa büyüyünce kendiliğinden devreye girer.
 # U17.0 (17.12 21:10, Sadık "bu strateji kafama yattı, hemen gerçeğe çevir, hiç bekleme"): 💵 GERÇEK PARA 🚀📉 POMPA SHORT (PP).
@@ -160,7 +162,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U17.1 (17.12)"
+V = "U17.2 (17.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -670,7 +672,7 @@ def pp_dongu():                                                          # U17.0
                     with KIL:
                         yar = q["adet"] / 2 * g * PP_TP1 - q["adet"] / 2 * c * TAKER
                         q["yar"] = q.get("yar", 0.0) + yar; q["adet"] /= 2; q["tik"] = 1; q["stop"] = g * 1.005
-                    log(f"🎯 {ad(s)} TP1 %20: yarısı kapandı (+{yar:.2f} $), stop girişe, hedef TP2 %35", PP)
+                    log(f"🎯 {ad(s)} TP1 %20: yarısı kapandı (+{yar:.2f} $), stop girişe, hedef TP2 %35", PP); kaydet()
                 elif time.time() - q["t"] > PP_GUN * 86400: kapat(s, c * (1 + KAYMA), f"⌛ {PP_GUN} gün", H=PP)
             b5 = int(time.time() // 300)
             if b5 != son5 and tk:
@@ -685,7 +687,7 @@ def pp_dongu():                                                          # U17.0
                     if len(PP["acik"]) >= PP_MAX or now - PP["son_kapanis"].get(s, 0) < PP_GUN * 86400: continue
                     g_ = p * (1 - KAYMA)
                     ac(s, -1, p, f"🚀📉 pompa: 24 sa +%{ch*100:.0f}, hacim {v/1e6:.1f}M $ · stop %20 · TP1 %20 (yarı) · TP2 %35 · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
-                    PP["son_kapanis"][s] = now; dolu.add(s)
+                    PP["son_kapanis"][s] = now; dolu.add(s); kaydet()   # U17.2: hemen kaydet (restartta kaybolmasın)
         except Exception as e: print("pp hata", e, flush=True); traceback.print_exc()
         time.sleep(10)
 
