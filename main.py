@@ -1,4 +1,7 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U17.3 (18.12 15:25, Sadık "bazen hedefe ulaşmadan dönen işlemler oluyor"): PP kâr kilidi — fiyat girişten %15 düşünce (≈ +0,90 $)
+#       stop girişin %10 altına çekilir (≈ +0,60 $ garanti). Lab: 459 coin +21,6 → +28,0 $; 400 gün 32 coin +16,4 → +23,6 $.
+#       %15'e ulaşanların ~%35'i TP'ye gitmeden dönüyordu.
 # U17.2 (17.12 21:20): KRİTİK — PP açılınca hemen kaydedilir (önceden restartta kağıt kaybolup gerçek NOT/INIT 'kağıt bot kapattı' ile kapanmıştı).
 #       Panel P2.0: tamamen yeni, sadece Pompa Short.
 # P1.0 panel (17.12 21:15, Sadık "tertemiz yap paneli"): sade Pompa Short paneli. Not: 6 $ pozisyonda yarım TP Bitget asgari miktarının altında
@@ -162,7 +165,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U17.2 (17.12)"
+V = "U17.3 (18.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -666,7 +669,10 @@ def pp_dongu():                                                          # U17.0
                 c = fy.get(s)
                 if not c: continue
                 g = q["giris"]
-                if c >= q["stop"]: kapat(s, c * (1 + KAYMA), "🔒 kalan yarı girişte" if q.get("tik") else "⛔ stop %20", H=PP)
+                if not q.get("kilit") and c <= g * 0.85:                   # U17.3: %15 kârda stop kâra (giriş −%10)
+                    with KIL: q["stop"] = min(q["stop"], g * 0.90); q["kilit"] = 1
+                    log(f"🔒 {ad(s)} %15 kârda: stop {g*0.90:.6g}'e çekildi (≈ +0,60 $ garanti)", PP); kaydet()
+                if c >= q["stop"]: kapat(s, c * (1 + KAYMA), "🔒 kâr kilidi" if q.get("kilit") and not q.get("tik") else "🔒 kalan yarı girişte" if q.get("tik") else "⛔ stop %20", H=PP)
                 elif c <= g * (1 - PP_TP2): kapat(s, g * (1 - PP_TP2), "🎯🎯 TP2 %35", H=PP)
                 elif not q.get("tik") and c <= g * (1 - PP_TP1):
                     with KIL:
