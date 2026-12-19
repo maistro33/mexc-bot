@@ -42,7 +42,7 @@ button{background:#ffffff0a;color:var(--y);border:1px solid var(--c);border-radi
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.meta span{font-size:11px;color:var(--s);background:#ffffff08;border-radius:99px;padding:4px 9px}
 details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.log{font-size:11px;color:var(--s);line-height:1.7;margin-top:8px;max-height:240px;overflow:auto}
 .tabs{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}.tabs b{flex:none;font-size:12px;padding:6px 11px;border-radius:99px;background:#ffffff0a;color:var(--s);cursor:pointer}.tabs b.on{background:var(--m);color:#fff}
-.rhead,.rr{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1.15fr;gap:4px;align-items:center;padding:7px 6px;font-size:12px}.rhead{color:var(--s);font-size:11px;border-bottom:1px solid #ffffff10}
+.rhead,.rr{display:grid;grid-template-columns:1.35fr .85fr .85fr .85fr 1fr 44px;gap:4px;align-items:center;padding:7px 6px;font-size:12px}.rhead{color:var(--s);font-size:11px;border-bottom:1px solid #ffffff10}
 .rr{border-bottom:1px solid #ffffff08}.rr:last-child{border:0}.rr b{font-size:13px}.rr span{text-align:right}.rhead span:not(:first-child){text-align:right}.rr.al{background:#ffb02012;border-radius:10px}
 </style></head><body><div class="w">
 <div class="top"><div class="brand"><div class="ico">🚀</div><div><b>Pompa Short</b><small>gerçek para · Bitget</small></div></div><div class="pill"><span class="dot" id="dot"></span><span id="saat">…</span></div></div>
@@ -55,8 +55,8 @@ details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.lo
 <div class="sec"><h3>📡 Radar</h3><span id="rdt"></span></div>
 <div class="card" style="padding:10px 10px 6px">
 <div class="tabs" id="rtab"><b data-k="g1" class="on">24 saat</b><b data-k="g2">2 gün</b><b data-k="g3">3 gün</b><b data-k="dd">Zirveden düşen</b></div>
-<div class="rhead"><span>Coin</span><span>24 sa</span><span>2 g</span><span>3 g</span><span>Zirveden</span></div><div id="radar"></div>
-<div class="sub" style="margin:6px 4px 4px">🔔 = 3 günlük zirvesinden %15+ inmiş (tepe yapmış olabilir) · 🚀 = botun eşiği (24 sa +%30) · bot sadece 🚀 olanlara girer</div></div>
+<div class="rhead"><span>Coin</span><span>24 sa</span><span>2 g</span><span>3 g</span><span>Zirveden</span><span></span></div><div id="radar"></div>
+<div class="sub" style="margin:6px 4px 4px">🔔 = 3 günlük zirvesinden %15+ inmiş (tepe yapmış olabilir) · 🚀 = botun eşiği (24 sa +%30) · bot sadece 🚀 olanlara girer · 📉 = elle SHORT aç (işlem şifresi; aynı kurallar: stop %20, TP %20, en çok 2 işlem)</div></div>
 <div id="izw" style="display:none"><div class="sec"><h3>👀 İzleme alarmı</h3><span>stop olan coinler · 3 gün</span></div><div id="izle"></div></div>
 <div class="sec"><h3>Geçmiş</h3><span id="gn"></span></div><div id="kap"></div>
 
@@ -73,6 +73,7 @@ details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.lo
 </div><script>
 const $=i=>document.getElementById(i),f=(x,d)=>Number(x).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}),fy=x=>{x=Number(x);return f(x,x>=100?2:x>=1?4:x>=0.01?5:7)},sg=(x,d=2)=>(x>0?'+':x<0?'−':'')+f(Math.abs(x),d),cl=x=>(x||0)>=0?'g':'r';
 const sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),kal=t=>{const m=Math.max(0,Math.round((t-Date.now()/1000)/60));return m>=1440?Math.floor(m/1440)+' g '+Math.floor(m%1440/60)+' sa':Math.floor(m/60)+' sa '+(m%60)+' dk'};
+async function gac(s){const sf=prompt(s+' için GERÇEK SHORT açılsın mı?\n2 $ × 3x · stop %20 · TP %20 · en çok 3 gün\nİşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/ac',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
 async function gkapat(s){const sf=prompt(s+' işlemi şimdi kapatılsın mı? İşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/kapat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
 async function yenile(){try{
 const d=await(await fetch('api',{cache:'no-store'})).json(),g=d.gercek_pp||{};
@@ -94,7 +95,7 @@ $('kap').innerHTML=K.length?'<div class="hist">'+K.slice(0,20).map(x=>`<div clas
 const RD=(d.radar&&d.radar.liste)||[];if(d.radar&&d.radar.t)$('rdt').textContent='güncelleme '+sa(d.radar.t);
 const rk=window.RK||'g1',pc=x=>x==null?'–':`<span class="${x>=0?'g':'r'}" style="${Math.abs(x)>=0.3?'font-weight:800':''}">${x>=0?'+':'−'}${f(Math.abs(x)*100,0)}%</span>`;
 const RL=RD.slice().filter(x=>rk!=='dd'||((x.g3||0)>=0.3||(x.g2||0)>=0.3)).sort((a,b)=>(b[rk]||-9)-(a[rk]||-9)).slice(0,15);
-$('radar').innerHTML=RL.map(x=>`<div class="rr ${x.dd>=0.15?'al':''}"><b>${x.g1>=0.3?'🚀':''}${x.dd>=0.15?'🔔':''}${x.s}</b>${pc(x.g1)}${pc(x.g2)}${pc(x.g3)}<span style="color:${x.dd>=0.15?'var(--a)':'var(--s)'};${x.dd>=0.15?'font-weight:800':''}">−${f(x.dd*100,0)}%</span></div>`).join('')||'<div class="sub" style="padding:10px">Radar ilk taramayı yapıyor (birkaç dakika)…</div>';
+$('radar').innerHTML=RL.map(x=>`<div class="rr ${x.dd>=0.15?'al':''}"><b>${x.g1>=0.3?'🚀':''}${x.dd>=0.15?'🔔':''}${x.s}</b>${pc(x.g1)}${pc(x.g2)}${pc(x.g3)}<span style="color:${x.dd>=0.15?'var(--a)':'var(--s)'};${x.dd>=0.15?'font-weight:800':''}">−${f(x.dd*100,0)}%</span><span><button style="padding:4px 6px;font-size:11px;${x.dd>=0.15?'background:#ff4d6a33;color:var(--r);border-color:#ff4d6a66':''}" onclick="gac('${x.s}')">📉</button></span></div>`).join('')||'<div class="sub" style="padding:10px">Radar ilk taramayı yapıyor (birkaç dakika)…</div>';
 document.querySelectorAll('#rtab b').forEach(b=>{b.className=b.dataset.k===rk?'on':'';b.onclick=()=>{window.RK=b.dataset.k;yenile()}});
 const IZ=Object.entries(d.pp_izle||{});$('izw').style.display=IZ.length?'block':'none';
 $('izle').innerHTML=IZ.map(([s,z])=>{const c=z.fiyat||z.tepe,dus=(1-c/z.tepe)*100;return `<div class="card" style="${z.uyari?'border-color:#ffb02088;background:linear-gradient(180deg,#2a2210,#10121a)':''}"><div class="row"><b>${s}</b><b style="color:${z.uyari?'var(--a)':'var(--s)'}">${z.uyari?'🔔 tepe yapmış olabilir':'izleniyor'}</b></div><div class="sub">zirve ${fy(z.tepe)} · şimdi ${fy(c)} (zirveden −${f(dus,1)}%) · alarm −15%'te · bot girmez, karar senin</div></div>`}).join('');
