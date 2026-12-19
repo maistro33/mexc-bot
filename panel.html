@@ -41,6 +41,9 @@ button{background:#ffffff0a;color:var(--y);border:1px solid var(--c);border-radi
 .step b{display:block;font-size:13px}.step span{font-size:12px;color:var(--s)}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.meta span{font-size:11px;color:var(--s);background:#ffffff08;border-radius:99px;padding:4px 9px}
 details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.log{font-size:11px;color:var(--s);line-height:1.7;margin-top:8px;max-height:240px;overflow:auto}
+.tabs{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}.tabs b{flex:none;font-size:12px;padding:6px 11px;border-radius:99px;background:#ffffff0a;color:var(--s);cursor:pointer}.tabs b.on{background:var(--m);color:#fff}
+.rhead,.rr{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1.15fr;gap:4px;align-items:center;padding:7px 6px;font-size:12px}.rhead{color:var(--s);font-size:11px;border-bottom:1px solid #ffffff10}
+.rr{border-bottom:1px solid #ffffff08}.rr:last-child{border:0}.rr b{font-size:13px}.rr span{text-align:right}.rhead span:not(:first-child){text-align:right}.rr.al{background:#ffb02012;border-radius:10px}
 </style></head><body><div class="w">
 <div class="top"><div class="brand"><div class="ico">🚀</div><div><b>Pompa Short</b><small>gerçek para · Bitget</small></div></div><div class="pill"><span class="dot" id="dot"></span><span id="saat">…</span></div></div>
 
@@ -49,6 +52,11 @@ details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.lo
 <div class="alert" id="hata"></div></div>
 
 <div class="sec"><h3>Açık işlemler</h3><span id="acn"></span></div><div id="poz"></div>
+<div class="sec"><h3>📡 Radar</h3><span id="rdt"></span></div>
+<div class="card" style="padding:10px 10px 6px">
+<div class="tabs" id="rtab"><b data-k="g1" class="on">24 saat</b><b data-k="g2">2 gün</b><b data-k="g3">3 gün</b><b data-k="dd">Zirveden düşen</b></div>
+<div class="rhead"><span>Coin</span><span>24 sa</span><span>2 g</span><span>3 g</span><span>Zirveden</span></div><div id="radar"></div>
+<div class="sub" style="margin:6px 4px 4px">🔔 = 3 günlük zirvesinden %15+ inmiş (tepe yapmış olabilir) · 🚀 = botun eşiği (24 sa +%30) · bot sadece 🚀 olanlara girer</div></div>
 <div id="izw" style="display:none"><div class="sec"><h3>👀 İzleme alarmı</h3><span>stop olan coinler · 3 gün</span></div><div id="izle"></div></div>
 <div class="sec"><h3>Geçmiş</h3><span id="gn"></span></div><div id="kap"></div>
 
@@ -83,6 +91,11 @@ return `<div class="card"><div class="row"><div class="coin"><div class="av">${x
 <div class="chips"><div class="chip st"><span>⛔ Stop</span><b>${fy(st)}</b></div><div class="chip"><span>Şimdi</span><b>${fy(c)}</b></div><div class="chip tp"><span>🎯 TP${tp2?' 1 / 2':''}</span><b>${fy(tp)}${tp2?' · '+fy(tp2):''}</b></div></div>
 <div class="foot"><span>${x.borsa===undefined||x.borsa===null?'borsa kontrol ediliyor…':x.borsa.length?'<span class="ok2">✓ borsada stop</span>':'<span class="bad">⚠️ borsada stop yok</span>'}${x.tpler&&x.tpler.length?' · <span class="ok2">✓ TP</span>':''} · ⌛ ${kal(x.t+3*86400)}</span><button onclick="gkapat('${x.s}')">Kapat</button></div></div>`}).join('')||'<div class="empty"><div>🔭</div>Açık işlem yok<br><small>24 saatte +%30 yükselen coin bekleniyor</small></div>';
 $('kap').innerHTML=K.length?'<div class="hist">'+K.slice(0,20).map(x=>`<div class="hi"><div><b>${x.s}</b><small>${sa(x.tk)} · ${x.neden}</small></div><div class="v ${cl(x.pnl)}">${x.pnl!=null?sg(x.pnl)+' $':'?'}</div></div>`).join('')+'</div>':'<div class="empty"><div>📭</div>Henüz kapanan işlem yok</div>';
+const RD=(d.radar&&d.radar.liste)||[];if(d.radar&&d.radar.t)$('rdt').textContent='güncelleme '+sa(d.radar.t);
+const rk=window.RK||'g1',pc=x=>x==null?'–':`<span class="${x>=0?'g':'r'}" style="${Math.abs(x)>=0.3?'font-weight:800':''}">${x>=0?'+':'−'}${f(Math.abs(x)*100,0)}%</span>`;
+const RL=RD.slice().filter(x=>rk!=='dd'||((x.g3||0)>=0.3||(x.g2||0)>=0.3)).sort((a,b)=>(b[rk]||-9)-(a[rk]||-9)).slice(0,15);
+$('radar').innerHTML=RL.map(x=>`<div class="rr ${x.dd>=0.15?'al':''}"><b>${x.g1>=0.3?'🚀':''}${x.dd>=0.15?'🔔':''}${x.s}</b>${pc(x.g1)}${pc(x.g2)}${pc(x.g3)}<span style="color:${x.dd>=0.15?'var(--a)':'var(--s)'};${x.dd>=0.15?'font-weight:800':''}">−${f(x.dd*100,0)}%</span></div>`).join('')||'<div class="sub" style="padding:10px">Radar ilk taramayı yapıyor (birkaç dakika)…</div>';
+document.querySelectorAll('#rtab b').forEach(b=>{b.className=b.dataset.k===rk?'on':'';b.onclick=()=>{window.RK=b.dataset.k;yenile()}});
 const IZ=Object.entries(d.pp_izle||{});$('izw').style.display=IZ.length?'block':'none';
 $('izle').innerHTML=IZ.map(([s,z])=>{const c=z.fiyat||z.tepe,dus=(1-c/z.tepe)*100;return `<div class="card" style="${z.uyari?'border-color:#ffb02088;background:linear-gradient(180deg,#2a2210,#10121a)':''}"><div class="row"><b>${s}</b><b style="color:${z.uyari?'var(--a)':'var(--s)'}">${z.uyari?'🔔 tepe yapmış olabilir':'izleniyor'}</b></div><div class="sub">zirve ${fy(z.tepe)} · şimdi ${fy(c)} (zirveden −${f(dus,1)}%) · alarm −15%'te · bot girmez, karar senin</div></div>`}).join('');
 $('log').innerHTML=(g.log||[]).slice(0,30).map(l=>`<div>${sa(l[0])} · ${l[1]}</div>`).join('')||'—';
