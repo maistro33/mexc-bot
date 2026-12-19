@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U17.6 (20.12 00:30, Sadık "radara aç butonu koy, tepe yakalamışsa manuel açabilelim, panelden"): 📡 radar satırında 📉 SHORT AÇ (ISLEM_SIFRE).
+#       Manuel açılış Pompa Short ile aynı kurallarla yönetilir (stop %20, %15'te kâr kilidi, TP %20, en çok 3 gün); en çok 2 açık sınırı geçerli.
 # U17.5 (20.12 00:25, Sadık "bir liste olsaydı, yüzde kaç yükselmiş, 24 saat, 2 gün, 3 gün, tepeyi yakalardık"): 📡 RADAR — 20 dk'da bir
 #       hacimli tüm kriptolar için 4 sa mumlardan 24 sa / 2 gün / 3 gün değişim, 3 günlük zirve ve zirveden düşüş. İşlem AÇMAZ, sadece liste.
 # U17.4 (19.12 11:05, Sadık "alarm kur, tepe yapmış coini kaçırmasın"): 👀 İZLEME ALARMI (işlem AÇMAZ) — stopla kapanan coin 3 gün izlenir;
@@ -170,7 +172,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U17.5 (20.12)"
+V = "U17.6 (20.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -512,11 +514,23 @@ class Panel(BaseHTTPRequestHandler):
         if not self._izin(): return
         try:
             n = int(self.headers.get("Content-Length") or 0); j = json.loads(self.rfile.read(min(n, 2000)) or b"{}")
-            if self.path.split("?")[0].rstrip("/") != "/api/kapat": raise ValueError("yok")
+            yol_ = self.path.split("?")[0].rstrip("/")
+            if yol_ not in ("/api/kapat", "/api/ac"): raise ValueError("yok")
             ok, m = gercek.sifre_dogru(j.get("sifre"))
             s_ = str(j.get("s", ""))[:20]
             sm = s_.upper() + "USDT"
-            if ok: ok, m = (gpp if sm in gpp.G["islem"] else gld if sm in gld.G["islem"] else ghs if sm in ghs.G["islem"] else ghf if sm in ghf.G["islem"] else ghl if sm in ghl.G["islem"] else ghz if sm in ghz.G["islem"] else gps if sm in gps.G["islem"] else gercek).kapat(s_)
+            if ok and yol_ == "/api/ac":                                # U17.6: 📉 manuel SHORT (Pompa Short kurallarıyla)
+                tk_ = {x["symbol"]: x for x in (get("tickers") or [])}
+                if sm not in tk_ or sm not in kripto_listesi(): ok, m = False, f"{s_} bulunamadı"
+                elif sm in PP["acik"] or sm in gpp.G["islem"]: ok, m = False, f"{s_} zaten açık"
+                elif len(PP["acik"]) >= PP_MAX or len(gpp.G["islem"]) >= gpp.MAXG: ok, m = False, f"Boş yer yok (en çok {PP_MAX} işlem) — önce birini kapat"
+                elif gpp.G.get("dur"): ok, m = False, "Bot durdurulmuş (zarar sınırı)"
+                else:
+                    p_ = float(tk_[sm]["lastPr"]); g_ = p_ * (1 - KAYMA)
+                    ac(sm, -1, p_, f"✋📉 MANUEL short (panelden) · stop %20 · %15'te kâr kilidi · TP %20 · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
+                    PP["son_kapanis"][sm] = time.time(); kaydet()
+                    ok, m = True, f"✅ {s_} SHORT açıldı @ {p_:g} — gerçek işlem birkaç saniye içinde borsada açılır (stop {g_*(1+PP_SL):.6g})"
+            elif ok: ok, m = (gpp if sm in gpp.G["islem"] else gld if sm in gld.G["islem"] else ghs if sm in ghs.G["islem"] else ghf if sm in ghf.G["islem"] else ghl if sm in ghl.G["islem"] else ghz if sm in ghz.G["islem"] else gps if sm in gps.G["islem"] else gercek).kapat(s_)
         except Exception as e: ok, m = False, "Hata: " + str(e)[:80]
         b = json.dumps({"ok": ok, "m": m}, ensure_ascii=False).encode()
         self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(b)
