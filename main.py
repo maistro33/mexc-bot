@@ -1,4 +1,7 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U17.4 (19.12 11:05, Sadık "alarm kur, tepe yapmış coini kaçırmasın"): 👀 İZLEME ALARMI (işlem AÇMAZ) — stopla kapanan coin 3 gün izlenir;
+#       stop sonrası zirvesinden %15 düşünce kayda ve panele "tepe yapmış olabilir" uyarısı düşer (Sadık elle karar verir). Lab: botun
+#       kendisinin tekrar girmesi toplamı düşürüyordu (2 işlem sınırı yeni sinyalleri kaçırtıyor), o yüzden sadece uyarı.
 # U17.3 (18.12 15:25, Sadık "bazen hedefe ulaşmadan dönen işlemler oluyor"): PP kâr kilidi — fiyat girişten %15 düşünce (≈ +0,90 $)
 #       stop girişin %10 altına çekilir (≈ +0,60 $ garanti). Lab: 459 coin +21,6 → +28,0 $; 400 gün 32 coin +16,4 → +23,6 $.
 #       %15'e ulaşanların ~%35'i TP'ye gitmeden dönüyordu.
@@ -165,7 +168,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U17.3 (18.12)"
+V = "U17.4 (19.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -488,7 +491,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_ft=ghf.veri(), ft=hesap_veri(FT), gercek_pp=gpp.veri(), pp=hesap_veri(PP), gercek_ld=gld.veri(), ld=hesap_veri(LD), gercek_sy=ghs.veri(), sy=hesap_veri(SY), sy_kural={"fiy": SY_FIY * 100, "sl": SY_SL * 100, "dk": SY_DK, "max": SY_MAX}, ft_kural={"fitil": FT_FITIL * 100, "hac": FT_HAC, "tp": FT_TP * 100, "saat": FT_SAAT, "max": FT_MAX}, gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_ft=ghf.veri(), ft=hesap_veri(FT), gercek_pp=gpp.veri(), pp=hesap_veri(PP), pp_izle=PP.get("izle") or {}, gercek_ld=gld.veri(), ld=hesap_veri(LD), gercek_sy=ghs.veri(), sy=hesap_veri(SY), sy_kural={"fiy": SY_FIY * 100, "sl": SY_SL * 100, "dk": SY_DK, "max": SY_MAX}, ft_kural={"fitil": FT_FITIL * 100, "hac": FT_HAC, "tp": FT_TP * 100, "saat": FT_SAAT, "max": FT_MAX}, gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -672,7 +675,10 @@ def pp_dongu():                                                          # U17.0
                 if not q.get("kilit") and c <= g * 0.85:                   # U17.3: %15 kârda stop kâra (giriş −%10)
                     with KIL: q["stop"] = min(q["stop"], g * 0.90); q["kilit"] = 1
                     log(f"🔒 {ad(s)} %15 kârda: stop {g*0.90:.6g}'e çekildi (≈ +0,60 $ garanti)", PP); kaydet()
-                if c >= q["stop"]: kapat(s, c * (1 + KAYMA), "🔒 kâr kilidi" if q.get("kilit") and not q.get("tik") else "🔒 kalan yarı girişte" if q.get("tik") else "⛔ stop %20", H=PP)
+                if c >= q["stop"]:
+                    if not q.get("kilit") and not q.get("tik"):                 # U17.4: stop → 3 gün izle
+                        PP.setdefault("izle", {})[s] = {"t": time.time(), "tepe": c, "giris": g, "uyari": 0}
+                    kapat(s, c * (1 + KAYMA), "🔒 kâr kilidi" if q.get("kilit") and not q.get("tik") else "🔒 kalan yarı girişte" if q.get("tik") else "⛔ stop %20", H=PP)
                 elif c <= g * (1 - PP_TP2): kapat(s, g * (1 - PP_TP2), "🎯🎯 TP2 %35", H=PP)
                 elif not q.get("tik") and c <= g * (1 - PP_TP1):
                     with KIL:
@@ -680,6 +686,14 @@ def pp_dongu():                                                          # U17.0
                         q["yar"] = q.get("yar", 0.0) + yar; q["adet"] /= 2; q["tik"] = 1; q["stop"] = g * 1.005
                     log(f"🎯 {ad(s)} TP1 %20: yarısı kapandı (+{yar:.2f} $), stop girişe, hedef TP2 %35", PP); kaydet()
                 elif time.time() - q["t"] > PP_GUN * 86400: kapat(s, c * (1 + KAYMA), f"⌛ {PP_GUN} gün", H=PP)
+            for s, z in list((PP.get("izle") or {}).items()):              # U17.4 👀 izleme alarmı
+                c = fy.get(s)
+                if time.time() - z["t"] > 3 * 86400: PP["izle"].pop(s, None); continue
+                if not c: continue
+                z["tepe"] = max(z["tepe"], c); z["fiyat"] = c
+                if not z["uyari"] and c <= z["tepe"] * 0.85:
+                    z["uyari"] = 1; z["ut"] = time.time()
+                    log(f"👀 ALARM: {ad(s)} tepe yapmış olabilir — stop sonrası zirve {z['tepe']:.6g}, şimdi {c:.6g} (−%{(1-c/z['tepe'])*100:.0f}). Bot girmez, karar senin.", PP); kaydet()
             b5 = int(time.time() // 300)
             if b5 != son5 and tk:
                 son5 = b5; kr = kripto_listesi(); now = time.time()
