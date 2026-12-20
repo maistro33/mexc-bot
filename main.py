@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U17.7 (20.12 14:05, Sadık "işlem aç diyorum zaten açık diyor"): gerçekte kapanan (TP/stop/elle) Pompa Short kağıtta da kapanır → yer boşalır, manuel 📉 açılır.
 # U17.6 (20.12 00:30, Sadık "radara aç butonu koy, tepe yakalamışsa manuel açabilelim, panelden"): 📡 radar satırında 📉 SHORT AÇ (ISLEM_SIFRE).
 #       Manuel açılış Pompa Short ile aynı kurallarla yönetilir (stop %20, %15'te kâr kilidi, TP %20, en çok 3 gün); en çok 2 açık sınırı geçerli.
 # U17.5 (20.12 00:25, Sadık "bir liste olsaydı, yüzde kaç yükselmiş, 24 saat, 2 gün, 3 gün, tepeyi yakalardık"): 📡 RADAR — 20 dk'da bir
@@ -172,7 +173,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U17.6 (20.12)"
+V = "U17.7 (20.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -712,6 +713,8 @@ def pp_dongu():                                                          # U17.0
                 c = fy.get(s)
                 if not c: continue
                 g = q["giris"]
+                if s not in gpp.G["islem"] and any(h.get("s") == ad(s) and h.get("t", 0) >= q["t"] - 5 for h in (gpp.G.get("gecmis") or [])):   # U17.7: gerçek kapandıysa (TP/stop/elle) kağıt da kapanır, yer boşalır
+                    kapat(s, c * (1 + KAYMA), "💵 gerçekte kapandı (eşitlendi)", H=PP); continue
                 if not q.get("kilit") and c <= g * 0.85:                   # U17.3: %15 kârda stop kâra (giriş −%10)
                     with KIL: q["stop"] = min(q["stop"], g * 0.90); q["kilit"] = 1
                     log(f"🔒 {ad(s)} %15 kârda: stop {g*0.90:.6g}'e çekildi (≈ +0,60 $ garanti)", PP); kaydet()
