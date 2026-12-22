@@ -1,4 +1,7 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U18.0 (22.12 02:15, Sadık "tepeye bir çare bul… tamam yap"): 🔔 YORULMA TEYİDİ — 24 sa +%30 olan coine hemen girilmez, ⏳ aday olur;
+#       48 sa içinde 1 sa RSI≥80 (son 6 kapanmış mum) ardından 1 sa kapanış EMA9 altına inince SHORT. Lab (TP %30 + kilit): 125 g +21,0 $ (hemen gir +8,6),
+#       400 g 1 sa +4,7 $ (hemen gir +2,2); RSI 75–85 / 24–48 sa komşuları +10…+21. Ortalama bekleme ≈6 sa; adayların ~%45'ine hiç girilmez.
 # U17.9 (22.12 02:10, Sadık "tamam yapalım"): TP %20 → TEK TP %30 (gerçek + kağıt PP); yeni işlemlerde geçerli. Açık FRAX/HOME eski TP'de kalır.
 # U17.8 (22.12 01:35, Sadık "elle açabilmem için düzelt, bot max 2 kalsın"): bot otomatik en çok 2; panelden 📉 elle 1 fazladan (toplam 3). gpp.MAXG 3 (otomatik sınırı kağıt PP_MAX=2 tutar); elle açışta serbest bakiye kontrolü.
 # U17.7 (20.12 14:05, Sadık "işlem aç diyorum zaten açık diyor"): gerçekte kapanan (TP/stop/elle) Pompa Short kağıtta da kapanır → yer boşalır, manuel 📉 açılır.
@@ -175,7 +178,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U17.9 (22.12)"
+V = "U18.0 (22.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -498,7 +501,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_ft=ghf.veri(), ft=hesap_veri(FT), gercek_pp=gpp.veri(), pp=hesap_veri(PP), pp_izle=PP.get("izle") or {}, radar=RADAR, gercek_ld=gld.veri(), ld=hesap_veri(LD), gercek_sy=ghs.veri(), sy=hesap_veri(SY), sy_kural={"fiy": SY_FIY * 100, "sl": SY_SL * 100, "dk": SY_DK, "max": SY_MAX}, ft_kural={"fitil": FT_FITIL * 100, "hac": FT_HAC, "tp": FT_TP * 100, "saat": FT_SAAT, "max": FT_MAX}, gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_ft=ghf.veri(), ft=hesap_veri(FT), gercek_pp=gpp.veri(), pp=hesap_veri(PP), pp_izle=PP.get("izle") or {}, pp_aday=PP.get("aday") or {}, radar=RADAR, gercek_ld=gld.veri(), ld=hesap_veri(LD), gercek_sy=ghs.veri(), sy=hesap_veri(SY), sy_kural={"fiy": SY_FIY * 100, "sl": SY_SL * 100, "dk": SY_DK, "max": SY_MAX}, ft_kural={"fitil": FT_FITIL * 100, "hac": FT_HAC, "tp": FT_TP * 100, "saat": FT_SAAT, "max": FT_MAX}, gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -707,6 +710,21 @@ def radar_dongu():                                                      # U17.5 
         except Exception as e: print("radar hata", e, flush=True)
         time.sleep(1200)
 
+PP_BEK, PP_RSI = 48, 80                                                  # U18.0: aday en çok 48 sa izlenir; 1 sa RSI eşiği
+def rsi_w(c, n=14):                                                     # U18.0: Wilder RSI (borsa ile aynı yöntem)
+    if len(c) < n + 1: return [50.0] * len(c)
+    g = [max(c[i] - c[i-1], 0) for i in range(1, len(c))]; l = [max(c[i-1] - c[i], 0) for i in range(1, len(c))]
+    ag, al = sum(g[:n]) / n, sum(l[:n]) / n; o = [50.0] * (n + 1)
+    for i in range(n, len(g)):
+        ag = (ag * (n - 1) + g[i]) / n; al = (al * (n - 1) + l[i]) / n
+        o.append(100 - 100 / (1 + ag / al) if al else 100.0)
+    o[n] = 100 - 100 / (1 + (sum(g[:n]) / n) / (sum(l[:n]) / n)) if sum(l[:n]) else 100.0
+    return o
+def ema_l(c, n):
+    a = 2 / (n + 1); o = [c[0]]
+    for x in c[1:]: o.append(a * x + (1 - a) * o[-1])
+    return o
+
 def pp_dongu():                                                          # U17.0 🚀📉 Pompa Short (kağıt; gerçek gpp aynalar)
     son5 = 0
     while True:
@@ -750,10 +768,27 @@ def pp_dongu():                                                          # U17.0
                     except Exception: continue
                     if ch < PP_ESIK: break
                     if s not in kr or ad(s) in ESKI or v < PP_HAC or p <= 0 or s in dolu: continue
-                    if len(PP["acik"]) >= PP_MAX or now - PP["son_kapanis"].get(s, 0) < PP_GUN * 86400: continue
-                    g_ = p * (1 - KAYMA)
-                    ac(s, -1, p, f"🚀📉 pompa: 24 sa +%{ch*100:.0f}, hacim {v/1e6:.1f}M $ · stop %20 · %15'te kâr kilidi · TP %30 · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
-                    PP["son_kapanis"][s] = now; dolu.add(s); kaydet()   # U17.2: hemen kaydet (restartta kaybolmasın)
+                    if now - PP["son_kapanis"].get(s, 0) < PP_GUN * 86400: continue
+                    ad_ = PP.setdefault("aday", {})                                # U18.0: hemen girme → ⏳ yorulma teyidi bekle
+                    if s not in ad_:
+                        ad_[s] = {"t": now, "ch": ch, "v": v, "ks": 0}
+                        log(f"⏳ {ad(s)} pompa: 24 sa +%{ch*100:.0f} — yorulma teyidi bekleniyor (1 sa RSI≥80 sonrası EMA9 altı kapanış, en çok {PP_BEK} sa)", PP); kaydet()
+                ad_ = PP.get("aday") or {}                                         # U18.0 ⏳ adayları 1 sa mum kapanışlarında denetle
+                for s, a in list(ad_.items()):
+                    if now - a["t"] > PP_BEK * 3600:
+                        ad_.pop(s, None); log(f"⌛ {ad(s)} {PP_BEK} sa içinde yorulma teyidi gelmedi — girilmedi", PP); kaydet(); continue
+                    if s in dolu or now - PP["son_kapanis"].get(s, 0) < PP_GUN * 86400: ad_.pop(s, None); continue
+                    if len(PP["acik"]) >= PP_MAX: continue
+                    m = mumlar(s, "1H", 200); time.sleep(0.1)
+                    if not m or len(m) < 60: continue
+                    if m[-1][0] + 3_600_000 > now * 1000: m = m[:-1]                # oluşan mumu at
+                    if m[-1][0] <= a.get("ks", 0): continue                          # bu saat zaten denetlendi
+                    a["ks"] = m[-1][0]
+                    c_ = [x[4] for x in m]; R_ = rsi_w(c_); E9 = ema_l(c_, 9)
+                    if max(R_[-7:-1]) >= PP_RSI and c_[-1] < E9[-1]:
+                        p = fy.get(s) or c_[-1]; g_ = p * (1 - KAYMA)
+                        ac(s, -1, p, f"🔔📉 yorulma teyidi: pompa +%{a['ch']*100:.0f} ({(now - a['t'])/3600:.0f} sa önce), 1 sa RSI {max(R_[-7:-1]):.0f}→EMA9 altı · stop %20 · %15'te kâr kilidi · TP %30 · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
+                        PP["son_kapanis"][s] = now; dolu.add(s); ad_.pop(s, None); kaydet()   # U17.2: hemen kaydet
         except Exception as e: print("pp hata", e, flush=True); traceback.print_exc()
         time.sleep(10)
 
