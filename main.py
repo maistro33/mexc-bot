@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U17.8 (22.12 01:35, Sadık "elle açabilmem için düzelt, bot max 2 kalsın"): bot otomatik en çok 2; panelden 📉 elle 1 fazladan (toplam 3). gpp.MAXG 3 (otomatik sınırı kağıt PP_MAX=2 tutar); elle açışta serbest bakiye kontrolü.
 # U17.7 (20.12 14:05, Sadık "işlem aç diyorum zaten açık diyor"): gerçekte kapanan (TP/stop/elle) Pompa Short kağıtta da kapanır → yer boşalır, manuel 📉 açılır.
 # U17.6 (20.12 00:30, Sadık "radara aç butonu koy, tepe yakalamışsa manuel açabilelim, panelden"): 📡 radar satırında 📉 SHORT AÇ (ISLEM_SIFRE).
 #       Manuel açılış Pompa Short ile aynı kurallarla yönetilir (stop %20, %15'te kâr kilidi, TP %20, en çok 3 gün); en çok 2 açık sınırı geçerli.
@@ -163,7 +164,7 @@ gld.MJ, gld.LEV, gld.MAXG, gld.STOP_MAX, gld.ZARAR_SINIR, gld.TP_YUZDE = 1.0, 10
 _pp = importlib.util.spec_from_file_location("gercek_pp", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
 gpp = importlib.util.module_from_spec(_pp); _pp.loader.exec_module(gpp)   # U17.0: 🚀📉 Pompa Short gerçek ikizi
 gpp.BOT, gpp.DOSYA_AD, gpp.BOT_AD = "PP", "gercek_pp.json", "🚀📉 Pompa Short"
-gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 2, 0.20, -3.0, None
+gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 3, 0.20, -3.0, None
 gpp.TP_KADEME = [(0.20, 0.5), (0.35, 0.5)]                              # borsada iki limit TP
 gld.DURDUR = True                                                       # U16.2: Sadık "gerçeği kapat" — yeni gerçek işlem yok
 ghs.DURDUR = True                                                       # U15.3: Sadık "gerçek botu durdur" — yeni işlem yok, açıklar kapanana kadar yönetilir
@@ -173,7 +174,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U17.7 (20.12)"
+V = "U17.8 (22.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -524,7 +525,8 @@ class Panel(BaseHTTPRequestHandler):
                 tk_ = {x["symbol"]: x for x in (get("tickers") or [])}
                 if sm not in tk_ or sm not in kripto_listesi(): ok, m = False, f"{s_} bulunamadı"
                 elif sm in PP["acik"] or sm in gpp.G["islem"]: ok, m = False, f"{s_} zaten açık"
-                elif len(PP["acik"]) >= PP_MAX or len(gpp.G["islem"]) >= gpp.MAXG: ok, m = False, f"Boş yer yok (en çok {PP_MAX} işlem) — önce birini kapat"
+                elif len(PP["acik"]) >= PP_MAX + 1 or len(gpp.G["islem"]) >= gpp.MAXG: ok, m = False, f"Boş yer yok (bot {PP_MAX} + elle 1 = en çok {PP_MAX + 1}) — önce birini kapat"   # U17.8: elle 1 fazladan
+                elif (gpp.X.get("bakiye") or 0) - gpp.MJ * len(gpp.G["islem"]) < gpp.MJ * 1.15: ok, m = False, f"Bakiye yetersiz ({gpp.X.get('bakiye') or 0:.2f} $) — açık işlemlerin teminatı düşülünce {gpp.MJ} $ kalmıyor"
                 elif gpp.G.get("dur"): ok, m = False, "Bot durdurulmuş (zarar sınırı)"
                 else:
                     p_ = float(tk_[sm]["lastPr"]); g_ = p_ * (1 - KAYMA)
