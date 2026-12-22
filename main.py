@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U18.1 (22.12 02:25, Sadık "stop olduktan sonra 3 gün kalmıyor tepede, düşüyor"): STOP olan coin 12 sa sonra yeniden aday olabilir (yorulma teyidi şart);
+#       kâr/kilit/süre ile kapananlarda 3 gün aynı. Lab: 125 g +22,5→+24,3 $, 400 g −0,2→+1,6 $ (küçük ama iki sette artı).
 # U18.0 (22.12 02:15, Sadık "tepeye bir çare bul… tamam yap"): 🔔 YORULMA TEYİDİ — 24 sa +%30 olan coine hemen girilmez, ⏳ aday olur;
 #       48 sa içinde 1 sa RSI≥80 (son 6 kapanmış mum) ardından 1 sa kapanış EMA9 altına inince SHORT. Lab (TP %30 + kilit): 125 g +21,0 $ (hemen gir +8,6),
 #       400 g 1 sa +4,7 $ (hemen gir +2,2); RSI 75–85 / 24–48 sa komşuları +10…+21. Ortalama bekleme ≈6 sa; adayların ~%45'ine hiç girilmez.
@@ -178,7 +180,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U18.0 (22.12)"
+V = "U18.1 (22.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -710,7 +712,8 @@ def radar_dongu():                                                      # U17.5 
         except Exception as e: print("radar hata", e, flush=True)
         time.sleep(1200)
 
-PP_BEK, PP_RSI = 48, 80                                                  # U18.0: aday en çok 48 sa izlenir; 1 sa RSI eşiği
+PP_BEK, PP_RSI, PP_STOP_BEK = 48, 80, 12   # U18.1: stop sonrası aynı coine 12 sa sonra yeniden aday olabilir
+#                                                 # U18.0: aday en çok 48 sa izlenir; 1 sa RSI eşiği
 def rsi_w(c, n=14):                                                     # U18.0: Wilder RSI (borsa ile aynı yöntem)
     if len(c) < n + 1: return [50.0] * len(c)
     g = [max(c[i] - c[i-1], 0) for i in range(1, len(c))]; l = [max(c[i-1] - c[i], 0) for i in range(1, len(c))]
@@ -735,7 +738,9 @@ def pp_dongu():                                                          # U17.0
                 if not c: continue
                 g = q["giris"]
                 if s not in gpp.G["islem"] and any(h.get("s") == ad(s) and h.get("t", 0) >= q["t"] - 5 for h in (gpp.G.get("gecmis") or [])):   # U17.7: gerçek kapandıysa (TP/stop/elle) kağıt da kapanır, yer boşalır
-                    kapat(s, c * (1 + KAYMA), "💵 gerçekte kapandı (eşitlendi)", H=PP); continue
+                    kapat(s, c * (1 + KAYMA), "💵 gerçekte kapandı (eşitlendi)", H=PP)
+                    if not q.get("kilit") and c > g: PP["son_kapanis"][s] = time.time() - PP_GUN * 86400 + PP_STOP_BEK * 3600; kaydet()   # U18.1: stoptan sonra 12 sa
+                    continue
                 if not q.get("kilit") and c <= g * 0.85:                   # U17.3: %15 kârda stop kâra (giriş −%10)
                     with KIL: q["stop"] = min(q["stop"], g * 0.90); q["kilit"] = 1
                     log(f"🔒 {ad(s)} %15 kârda: stop {g*0.90:.6g}'e çekildi (≈ +0,60 $ garanti)", PP); kaydet()
@@ -743,6 +748,7 @@ def pp_dongu():                                                          # U17.0
                     if not q.get("kilit") and not q.get("tik"):                 # U17.4: stop → 3 gün izle
                         PP.setdefault("izle", {})[s] = {"t": time.time(), "tepe": c, "giris": g, "uyari": 0}
                     kapat(s, c * (1 + KAYMA), "🔒 kâr kilidi" if q.get("kilit") and not q.get("tik") else "🔒 kalan yarı girişte" if q.get("tik") else "⛔ stop %20", H=PP)
+                    if not q.get("kilit") and not q.get("tik"): PP["son_kapanis"][s] = time.time() - PP_GUN * 86400 + PP_STOP_BEK * 3600; kaydet()   # U18.1: stoptan sonra 12 sa
                 elif c <= g * (1 - PP_TP2): kapat(s, g * (1 - PP_TP2), f"🎯 TP %{PP_TP2*100:.0f}", H=PP)
                 elif not q.get("tik") and c <= g * (1 - PP_TP1):
                     with KIL:
