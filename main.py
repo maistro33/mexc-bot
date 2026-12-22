@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U18.2 (22.12 23:12, Sadık 10–20 $ ekledi, "3 işlem yap"): bot otomatik en çok 3 (PP_MAX 3), elle +1 (gpp.MAXG 4). Kademeli TP EKLENMEDİ: yorulma kuralıyla lab'da tek TP %30'dan kötü (125 g 17,8 vs 21,0; 400 g 1,4 vs 4,7).
 # U18.1 (22.12 02:25, Sadık "stop olduktan sonra 3 gün kalmıyor tepede, düşüyor"): STOP olan coin 12 sa sonra yeniden aday olabilir (yorulma teyidi şart);
 #       kâr/kilit/süre ile kapananlarda 3 gün aynı. Lab: 125 g +22,5→+24,3 $, 400 g −0,2→+1,6 $ (küçük ama iki sette artı).
 # U18.0 (22.12 02:15, Sadık "tepeye bir çare bul… tamam yap"): 🔔 YORULMA TEYİDİ — 24 sa +%30 olan coine hemen girilmez, ⏳ aday olur;
@@ -170,7 +171,7 @@ gld.MJ, gld.LEV, gld.MAXG, gld.STOP_MAX, gld.ZARAR_SINIR, gld.TP_YUZDE = 1.0, 10
 _pp = importlib.util.spec_from_file_location("gercek_pp", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
 gpp = importlib.util.module_from_spec(_pp); _pp.loader.exec_module(gpp)   # U17.0: 🚀📉 Pompa Short gerçek ikizi
 gpp.BOT, gpp.DOSYA_AD, gpp.BOT_AD = "PP", "gercek_pp.json", "🚀📉 Pompa Short"
-gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 3, 0.20, -3.0, None
+gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 4, 0.20, -3.0, None
 gpp.TP_KADEME = [(0.30, 1.0)]   # U17.9: tek TP %30 (lab: 15dk +30,9 / 4sa +23,1 / 400g +23,3 — %20: +13,2/+12,8/+23,5)                              # borsada iki limit TP
 gld.DURDUR = True                                                       # U16.2: Sadık "gerçeği kapat" — yeni gerçek işlem yok
 ghs.DURDUR = True                                                       # U15.3: Sadık "gerçek botu durdur" — yeni işlem yok, açıklar kapanana kadar yönetilir
@@ -180,7 +181,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U18.1 (22.12)"
+V = "U18.2 (22.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -207,7 +208,7 @@ SY_FIY, SY_SL, SY_DK, SY_MAX, SY_BEKLE = 0.02, 0.06, 60, 4, 3600
 SY_HEDEF, SY_KILIT, SY_IZ, SY_IZ_SAAT = 0.041, 0.03, 0.02, 6
 LD = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U16.0: 💥
 PP = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U17.0 🚀📉
-PP_ESIK, PP_HAC, PP_SL, PP_TP1, PP_TP2, PP_GUN, PP_MAX = 0.30, 1e6, 0.20, 9.0, 0.30, 3, 2   # U17.9: tek TP %30 (TP1 kapalı)
+PP_ESIK, PP_HAC, PP_SL, PP_TP1, PP_TP2, PP_GUN, PP_MAX = 0.30, 1e6, 0.20, 9.0, 0.30, 3, 3   # U17.9: tek TP %30 (TP1 kapalı)
 LD_FIY, LD_OI, LD_SL, LD_DK, LD_MAX, LD_HEDEF, LD_KILIT, LD_IZ, LD_IZ_SAAT = 0.02, 0.02, 0.04, 60, 3, 0.04, 0.01, 0.03, 6       # U15.1: %4,1 (≈+0,40 $) → stop %3 kâra, dipten %2 iz, 6 sa
 HL_AKTIF = False                                                        # U14.0: 🎲 yeni işlem açmaz
 HL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U12.0: 🎲 Sürekli Long
