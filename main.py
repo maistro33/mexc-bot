@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U17.9 (22.12 02:10, Sadık "tamam yapalım"): TP %20 → TEK TP %30 (gerçek + kağıt PP); yeni işlemlerde geçerli. Açık FRAX/HOME eski TP'de kalır.
 # U17.8 (22.12 01:35, Sadık "elle açabilmem için düzelt, bot max 2 kalsın"): bot otomatik en çok 2; panelden 📉 elle 1 fazladan (toplam 3). gpp.MAXG 3 (otomatik sınırı kağıt PP_MAX=2 tutar); elle açışta serbest bakiye kontrolü.
 # U17.7 (20.12 14:05, Sadık "işlem aç diyorum zaten açık diyor"): gerçekte kapanan (TP/stop/elle) Pompa Short kağıtta da kapanır → yer boşalır, manuel 📉 açılır.
 # U17.6 (20.12 00:30, Sadık "radara aç butonu koy, tepe yakalamışsa manuel açabilelim, panelden"): 📡 radar satırında 📉 SHORT AÇ (ISLEM_SIFRE).
@@ -165,7 +166,7 @@ _pp = importlib.util.spec_from_file_location("gercek_pp", os.path.join(os.path.d
 gpp = importlib.util.module_from_spec(_pp); _pp.loader.exec_module(gpp)   # U17.0: 🚀📉 Pompa Short gerçek ikizi
 gpp.BOT, gpp.DOSYA_AD, gpp.BOT_AD = "PP", "gercek_pp.json", "🚀📉 Pompa Short"
 gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 3, 0.20, -3.0, None
-gpp.TP_KADEME = [(0.20, 0.5), (0.35, 0.5)]                              # borsada iki limit TP
+gpp.TP_KADEME = [(0.30, 1.0)]   # U17.9: tek TP %30 (lab: 15dk +30,9 / 4sa +23,1 / 400g +23,3 — %20: +13,2/+12,8/+23,5)                              # borsada iki limit TP
 gld.DURDUR = True                                                       # U16.2: Sadık "gerçeği kapat" — yeni gerçek işlem yok
 ghs.DURDUR = True                                                       # U15.3: Sadık "gerçek botu durdur" — yeni işlem yok, açıklar kapanana kadar yönetilir
 ghf.TP_YUZDE = 0.04                                                     # U14.1 (14.12, Sadık onayı): borsada +%4 reduce-only limit TP
@@ -174,7 +175,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U17.8 (22.12)"
+V = "U17.9 (22.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -201,7 +202,7 @@ SY_FIY, SY_SL, SY_DK, SY_MAX, SY_BEKLE = 0.02, 0.06, 60, 4, 3600
 SY_HEDEF, SY_KILIT, SY_IZ, SY_IZ_SAAT = 0.041, 0.03, 0.02, 6
 LD = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U16.0: 💥
 PP = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U17.0 🚀📉
-PP_ESIK, PP_HAC, PP_SL, PP_TP1, PP_TP2, PP_GUN, PP_MAX = 0.30, 1e6, 0.20, 0.20, 0.35, 3, 2
+PP_ESIK, PP_HAC, PP_SL, PP_TP1, PP_TP2, PP_GUN, PP_MAX = 0.30, 1e6, 0.20, 9.0, 0.30, 3, 2   # U17.9: tek TP %30 (TP1 kapalı)
 LD_FIY, LD_OI, LD_SL, LD_DK, LD_MAX, LD_HEDEF, LD_KILIT, LD_IZ, LD_IZ_SAAT = 0.02, 0.02, 0.04, 60, 3, 0.04, 0.01, 0.03, 6       # U15.1: %4,1 (≈+0,40 $) → stop %3 kâra, dipten %2 iz, 6 sa
 HL_AKTIF = False                                                        # U14.0: 🎲 yeni işlem açmaz
 HL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U12.0: 🎲 Sürekli Long
@@ -530,7 +531,7 @@ class Panel(BaseHTTPRequestHandler):
                 elif gpp.G.get("dur"): ok, m = False, "Bot durdurulmuş (zarar sınırı)"
                 else:
                     p_ = float(tk_[sm]["lastPr"]); g_ = p_ * (1 - KAYMA)
-                    ac(sm, -1, p_, f"✋📉 MANUEL short (panelden) · stop %20 · %15'te kâr kilidi · TP %20 · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
+                    ac(sm, -1, p_, f"✋📉 MANUEL short (panelden) · stop %20 · %15'te kâr kilidi · TP %30 · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
                     PP["son_kapanis"][sm] = time.time(); kaydet()
                     ok, m = True, f"✅ {s_} SHORT açıldı @ {p_:g} — gerçek işlem birkaç saniye içinde borsada açılır (stop {g_*(1+PP_SL):.6g})"
             elif ok: ok, m = (gpp if sm in gpp.G["islem"] else gld if sm in gld.G["islem"] else ghs if sm in ghs.G["islem"] else ghf if sm in ghf.G["islem"] else ghl if sm in ghl.G["islem"] else ghz if sm in ghz.G["islem"] else gps if sm in gps.G["islem"] else gercek).kapat(s_)
@@ -724,7 +725,7 @@ def pp_dongu():                                                          # U17.0
                     if not q.get("kilit") and not q.get("tik"):                 # U17.4: stop → 3 gün izle
                         PP.setdefault("izle", {})[s] = {"t": time.time(), "tepe": c, "giris": g, "uyari": 0}
                     kapat(s, c * (1 + KAYMA), "🔒 kâr kilidi" if q.get("kilit") and not q.get("tik") else "🔒 kalan yarı girişte" if q.get("tik") else "⛔ stop %20", H=PP)
-                elif c <= g * (1 - PP_TP2): kapat(s, g * (1 - PP_TP2), "🎯🎯 TP2 %35", H=PP)
+                elif c <= g * (1 - PP_TP2): kapat(s, g * (1 - PP_TP2), f"🎯 TP %{PP_TP2*100:.0f}", H=PP)
                 elif not q.get("tik") and c <= g * (1 - PP_TP1):
                     with KIL:
                         yar = q["adet"] / 2 * g * PP_TP1 - q["adet"] / 2 * c * TAKER
@@ -751,7 +752,7 @@ def pp_dongu():                                                          # U17.0
                     if s not in kr or ad(s) in ESKI or v < PP_HAC or p <= 0 or s in dolu: continue
                     if len(PP["acik"]) >= PP_MAX or now - PP["son_kapanis"].get(s, 0) < PP_GUN * 86400: continue
                     g_ = p * (1 - KAYMA)
-                    ac(s, -1, p, f"🚀📉 pompa: 24 sa +%{ch*100:.0f}, hacim {v/1e6:.1f}M $ · stop %20 · TP1 %20 (yarı) · TP2 %35 · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
+                    ac(s, -1, p, f"🚀📉 pompa: 24 sa +%{ch*100:.0f}, hacim {v/1e6:.1f}M $ · stop %20 · %15'te kâr kilidi · TP %30 · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
                     PP["son_kapanis"][s] = now; dolu.add(s); kaydet()   # U17.2: hemen kaydet (restartta kaybolmasın)
         except Exception as e: print("pp hata", e, flush=True); traceback.print_exc()
         time.sleep(10)

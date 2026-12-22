@@ -56,7 +56,7 @@ details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.lo
 <div class="card" style="padding:10px 10px 6px">
 <div class="tabs" id="rtab"><b data-k="g1" class="on">24 saat</b><b data-k="g2">2 gün</b><b data-k="g3">3 gün</b><b data-k="dd">Zirveden düşen</b></div>
 <div class="rhead"><span>Coin</span><span>24 sa</span><span>2 g</span><span>3 g</span><span>Zirveden</span><span></span></div><div id="radar"></div>
-<div class="sub" style="margin:6px 4px 4px">🔔 = 3 günlük zirvesinden %15+ inmiş (tepe yapmış olabilir) · 🚀 = botun eşiği (24 sa +%30) · bot sadece 🚀 olanlara girer · 📉 = elle SHORT aç (işlem şifresi; aynı kurallar: stop %20, TP %20, en çok 2 işlem)</div></div>
+<div class="sub" style="margin:6px 4px 4px">🔔 = 3 günlük zirvesinden %15+ inmiş (tepe yapmış olabilir) · 🚀 = botun eşiği (24 sa +%30) · bot sadece 🚀 olanlara girer · 📉 = elle SHORT aç (işlem şifresi; aynı kurallar: stop %20, TP %30, bot 2 + elle 1)</div></div>
 <div id="izw" style="display:none"><div class="sec"><h3>👀 İzleme alarmı</h3><span>stop olan coinler · 3 gün</span></div><div id="izle"></div></div>
 <div class="sec"><h3>Geçmiş</h3><span id="gn"></span></div><div id="kap"></div>
 
@@ -64,7 +64,7 @@ details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.lo
 <div class="rule">
 <div class="step"><i>🔎</i><div><b>Tarar</b><span>Her 5 dk'da 24 saatte +%30'dan fazla yükselen coini bulur</span></div></div>
 <div class="step"><i>📉</i><div><b>SHORT açar</b><span>2 USDT × 3x izole · en çok 2 işlem · aynı coine 3 gün tekrar yok</span></div></div>
-<div class="step"><i>🎯</i><div><b>Kâr: %20 düşüşte kapanır</b><span>Borsada limit emir. Pozisyon büyüyünce: %20'de yarısı, %35'te kalanı</span></div></div>
+<div class="step"><i>🎯</i><div><b>Kâr: %30 düşüşte kapanır</b><span>Borsada limit emir (tek TP)</span></div></div>
 <div class="step"><i>⛔</i><div><b>Stop: %20 yükselişte</b><span>Borsada stop emri · tasfiye fiyatının önünde</span></div></div>
 <div class="step"><i>🔒</i><div><b>Kâr kilidi: %15 kârda</b><span>Fiyat %15 düşünce stop girişin %10 altına çekilir (≈ +0,60 $ garanti)</span></div></div>
 <div class="step"><i>⌛</i><div><b>En çok 3 gün</b><span>Hedefe gitmezse süre dolunca kapanır · toplam −3 $'da bot durur</span></div></div>
@@ -73,7 +73,7 @@ details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.lo
 </div><script>
 const $=i=>document.getElementById(i),f=(x,d)=>Number(x).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}),fy=x=>{x=Number(x);return f(x,x>=100?2:x>=1?4:x>=0.01?5:7)},sg=(x,d=2)=>(x>0?'+':x<0?'−':'')+f(Math.abs(x),d),cl=x=>(x||0)>=0?'g':'r';
 const sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),kal=t=>{const m=Math.max(0,Math.round((t-Date.now()/1000)/60));return m>=1440?Math.floor(m/1440)+' g '+Math.floor(m%1440/60)+' sa':Math.floor(m/60)+' sa '+(m%60)+' dk'};
-async function gac(s){const sf=prompt(s+' için GERÇEK SHORT açılsın mı?\n2 $ × 3x · stop %20 · TP %20 · en çok 3 gün\nİşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/ac',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
+async function gac(s){const sf=prompt(s+' için GERÇEK SHORT açılsın mı?\n2 $ × 3x · stop %20 · TP %30 · en çok 3 gün\nİşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/ac',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
 async function gkapat(s){const sf=prompt(s+' işlemi şimdi kapatılsın mı? İşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/kapat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
 async function yenile(){try{
 const d=await(await fetch('api',{cache:'no-store'})).json(),g=d.gercek_pp||{};
