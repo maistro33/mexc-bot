@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U18.5 (26.12 21:55, Sadık "tamam yapalım" — kağıt canlıda önde 11/9 +6,36): giriş KAĞIT gibi HEMEN (PP_YORULMA=False; yorulma kodu duruyor, True ile geri döner).
+#       Çıkış: stop %20, %15'te kilit (≈+0,55 $) + 🪜 merdiven, TP %35 (borsada). 2 $ × 3x, en çok 3. Lab (saatlik) hemen giriş zayıf: 125 g +3,9 / 400 g −3,5 (yorulma +21/+4,7) — canlı ~10 işlemde yeniden karşılaştır.
 # U18.4 (26.12 16:05, Sadık "gerçek botta TP oldu mu yeşil işaret olsa"): panel — kâr garantili açık işlem yeşil çerçeve + 🟢 KÂR GARANTİDE; geçmişte 🟢 kâr / 🔴 zarar.
 # U18.3 (24.12 22:50, Sadık "tamam yapalım, kasayı büyütmemiz lazım"): 🪜 MERDİVEN — TP %30 kaldırıldı; %15 kârda stop giriş −%10 (≈+0,55 $), sonra her %5 düşüşte stop %5 aşağı
 #       (%20→−%15, %25→−%20 …). Lab: 125 g +22,4 (eski +21,0), 400 g +3,3 (eski +4,7) — nötr. Açık BANK/ZIL borsadaki eski TP %30'u korur.
@@ -175,7 +177,7 @@ _pp = importlib.util.spec_from_file_location("gercek_pp", os.path.join(os.path.d
 gpp = importlib.util.module_from_spec(_pp); _pp.loader.exec_module(gpp)   # U17.0: 🚀📉 Pompa Short gerçek ikizi
 gpp.BOT, gpp.DOSYA_AD, gpp.BOT_AD = "PP", "gercek_pp.json", "🚀📉 Pompa Short"
 gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 4, 0.20, -3.0, None
-gpp.TP_KADEME = None   # U18.3: borsada TP yok, merdiven stop takip eder. Eski: [(0.30, 1.0)]   # U17.9: tek TP %30 (lab: 15dk +30,9 / 4sa +23,1 / 400g +23,3 — %20: +13,2/+12,8/+23,5)                              # borsada iki limit TP
+gpp.TP_KADEME = [(0.35, 1.0)]   # U18.5: borsada TP %35 ·  # U18.3: borsada TP yok, merdiven stop takip eder. Eski: [(0.30, 1.0)]   # U17.9: tek TP %30 (lab: 15dk +30,9 / 4sa +23,1 / 400g +23,3 — %20: +13,2/+12,8/+23,5)                              # borsada iki limit TP
 gld.DURDUR = True                                                       # U16.2: Sadık "gerçeği kapat" — yeni gerçek işlem yok
 ghs.DURDUR = True                                                       # U15.3: Sadık "gerçek botu durdur" — yeni işlem yok, açıklar kapanana kadar yönetilir
 ghf.TP_YUZDE = 0.04                                                     # U14.1 (14.12, Sadık onayı): borsada +%4 reduce-only limit TP
@@ -184,7 +186,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U18.4 (26.12)"
+V = "U18.5 (26.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -211,7 +213,7 @@ SY_FIY, SY_SL, SY_DK, SY_MAX, SY_BEKLE = 0.02, 0.06, 60, 4, 3600
 SY_HEDEF, SY_KILIT, SY_IZ, SY_IZ_SAAT = 0.041, 0.03, 0.02, 6
 LD = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U16.0: 💥
 PP = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U17.0 🚀📉
-PP_ESIK, PP_HAC, PP_SL, PP_TP1, PP_TP2, PP_GUN, PP_MAX = 0.30, 1e6, 0.20, 9.0, 0.99, 3, 3   # U18.3: TP yok (merdiven)   # U17.9: tek TP %30 (TP1 kapalı)
+PP_ESIK, PP_HAC, PP_SL, PP_TP1, PP_TP2, PP_GUN, PP_MAX = 0.30, 1e6, 0.20, 9.0, 0.35, 3, 3   # U18.5: TP %35   # U18.3: TP yok (merdiven)   # U17.9: tek TP %30 (TP1 kapalı)
 LD_FIY, LD_OI, LD_SL, LD_DK, LD_MAX, LD_HEDEF, LD_KILIT, LD_IZ, LD_IZ_SAAT = 0.02, 0.02, 0.04, 60, 3, 0.04, 0.01, 0.03, 6       # U15.1: %4,1 (≈+0,40 $) → stop %3 kâra, dipten %2 iz, 6 sa
 HL_AKTIF = False                                                        # U14.0: 🎲 yeni işlem açmaz
 HL = {"nakit": KASA0, "acik": {}, "bek": {}, "gecmis": [], "log": [], "t0": int(time.time()), "son_kapanis": {}}   # U12.0: 🎲 Sürekli Long
@@ -716,6 +718,7 @@ def radar_dongu():                                                      # U17.5 
         except Exception as e: print("radar hata", e, flush=True)
         time.sleep(1200)
 
+PP_YORULMA = False   # U18.5: False = kağıt kuralı (hemen gir); True = yorulma teyidi
 PP_BEK, PP_RSI, PP_STOP_BEK = 48, 80, 12   # U18.1: stop sonrası aynı coine 12 sa sonra yeniden aday olabilir
 #                                                 # U18.0: aday en çok 48 sa izlenir; 1 sa RSI eşiği
 def rsi_w(c, n=14):                                                     # U18.0: Wilder RSI (borsa ile aynı yöntem)
@@ -782,6 +785,11 @@ def pp_dongu():                                                          # U17.0
                     if ch < PP_ESIK: break
                     if s not in kr or ad(s) in ESKI or v < PP_HAC or p <= 0 or s in dolu: continue
                     if now - PP["son_kapanis"].get(s, 0) < PP_GUN * 86400: continue
+                    if not PP_YORULMA:                                             # U18.5: kağıt kuralı — HEMEN gir
+                        if len(PP["acik"]) >= PP_MAX: continue
+                        g_ = p * (1 - KAYMA)
+                        ac(s, -1, p, f"🚀📉 pompa: 24 sa +%{ch*100:.0f}, hacim {v/1e6:.1f}M $ · hemen giriş · stop %20 · 🪜 %15'te kilit + merdiven · TP %35 · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
+                        PP["son_kapanis"][s] = now; dolu.add(s); kaydet(); continue
                     ad_ = PP.setdefault("aday", {})                                # U18.0: hemen girme → ⏳ yorulma teyidi bekle
                     if s not in ad_:
                         ad_[s] = {"t": now, "ch": ch, "v": v, "ks": 0}
