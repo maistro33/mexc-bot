@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U18.4 (26.12 16:05, Sadık "gerçek botta TP oldu mu yeşil işaret olsa"): panel — kâr garantili açık işlem yeşil çerçeve + 🟢 KÂR GARANTİDE; geçmişte 🟢 kâr / 🔴 zarar.
 # U18.3 (24.12 22:50, Sadık "tamam yapalım, kasayı büyütmemiz lazım"): 🪜 MERDİVEN — TP %30 kaldırıldı; %15 kârda stop giriş −%10 (≈+0,55 $), sonra her %5 düşüşte stop %5 aşağı
 #       (%20→−%15, %25→−%20 …). Lab: 125 g +22,4 (eski +21,0), 400 g +3,3 (eski +4,7) — nötr. Açık BANK/ZIL borsadaki eski TP %30'u korur.
 # U18.2 (22.12 23:12, Sadık 10–20 $ ekledi, "3 işlem yap"): bot otomatik en çok 3 (PP_MAX 3), elle +1 (gpp.MAXG 4). Kademeli TP EKLENMEDİ: yorulma kuralıyla lab'da tek TP %30'dan kötü (125 g 17,8 vs 21,0; 400 g 1,4 vs 4,7).
@@ -183,7 +184,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U18.3 (24.12)"
+V = "U18.4 (26.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
