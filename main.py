@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U19.0 (27.12 21:00, Sadık "manuel açmayı 2 tane olsun"): bot otomatik en çok 3, panelden 📉 elle +2 (toplam 5; gpp.MAXG 5). Bakiye kontrolü aynı.
 # U18.9 (27.12 20:55, Sadık "panele her coinin yorulma durumunu ekle, ona göre manuel açayım"): 🔔 YORULMA RADARI — 24 sa ≥+%25 tüm coinler, 5 dk'da bir:
 #       1 sa RSI zirvesi (son 6 kapanmış mum), EMA9 eşiği (bu saat kapanışı bunun altında olmalı), 4 sa yön (EMA20); panelde 📉 düğmesi.
 # U18.8 (27.12 14:45, Sadık "yoruldu diye yazsa listede veya yorulmaya şu kadar kaldı"): adaylar 5 dk'da bir güncellenir (RSI zirvesi, şimdiki RSI, EMA9, son kapanış); panelde adım adım yorulma durumu.
@@ -182,7 +183,7 @@ gld.MJ, gld.LEV, gld.MAXG, gld.STOP_MAX, gld.ZARAR_SINIR, gld.TP_YUZDE = 1.0, 10
 _pp = importlib.util.spec_from_file_location("gercek_pp", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
 gpp = importlib.util.module_from_spec(_pp); _pp.loader.exec_module(gpp)   # U17.0: 🚀📉 Pompa Short gerçek ikizi
 gpp.BOT, gpp.DOSYA_AD, gpp.BOT_AD = "PP", "gercek_pp.json", "TEREKEME-1"
-gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 4, 0.20, -3.0, None
+gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 5, 0.20, -3.0, None
 gpp.TP_KADEME = [(0.35, 1.0)]   # U18.5: borsada TP %35 ·  # U18.3: borsada TP yok, merdiven stop takip eder. Eski: [(0.30, 1.0)]   # U17.9: tek TP %30 (lab: 15dk +30,9 / 4sa +23,1 / 400g +23,3 — %20: +13,2/+12,8/+23,5)                              # borsada iki limit TP
 gld.DURDUR = True                                                       # U16.2: Sadık "gerçeği kapat" — yeni gerçek işlem yok
 ghs.DURDUR = True                                                       # U15.3: Sadık "gerçek botu durdur" — yeni işlem yok, açıklar kapanana kadar yönetilir
@@ -192,7 +193,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U18.9 (27.12)"
+V = "U19.0 (27.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -543,7 +544,7 @@ class Panel(BaseHTTPRequestHandler):
                 tk_ = {x["symbol"]: x for x in (get("tickers") or [])}
                 if sm not in tk_ or sm not in kripto_listesi(): ok, m = False, f"{s_} bulunamadı"
                 elif sm in PP["acik"] or sm in gpp.G["islem"]: ok, m = False, f"{s_} zaten açık"
-                elif len(PP["acik"]) >= PP_MAX + 1 or len(gpp.G["islem"]) >= gpp.MAXG: ok, m = False, f"Boş yer yok (bot {PP_MAX} + elle 1 = en çok {PP_MAX + 1}) — önce birini kapat"   # U17.8: elle 1 fazladan
+                elif len(PP["acik"]) >= PP_MAX + PP_ELLE or len(gpp.G["islem"]) >= gpp.MAXG: ok, m = False, f"Boş yer yok (bot {PP_MAX} + elle {PP_ELLE} = en çok {PP_MAX + PP_ELLE}) — önce birini kapat"   # U17.8: elle 1 fazladan
                 elif (gpp.X.get("bakiye") or 0) - gpp.MJ * len(gpp.G["islem"]) < gpp.MJ * 1.15: ok, m = False, f"Bakiye yetersiz ({gpp.X.get('bakiye') or 0:.2f} $) — açık işlemlerin teminatı düşülünce {gpp.MJ} $ kalmıyor"
                 elif gpp.G.get("dur"): ok, m = False, "Bot durdurulmuş (zarar sınırı)"
                 else:
@@ -751,6 +752,7 @@ def yor_dongu():
         except Exception as e: print("yor hata", e, flush=True)
         time.sleep(300)
 
+PP_ELLE = 2                                                                 # U19.0: elle en çok 2 fazladan
 PP_YORULMA = True    # U18.7: yorulma teyidine geri dönüldü · U18.5: False = kağıt kuralı (hemen gir); True = yorulma teyidi
 PP_BEK, PP_RSI, PP_STOP_BEK = 48, 80, 12   # U18.1: stop sonrası aynı coine 12 sa sonra yeniden aday olabilir
 #                                                 # U18.0: aday en çok 48 sa izlenir; 1 sa RSI eşiği
