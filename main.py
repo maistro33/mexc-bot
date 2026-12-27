@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U18.6 (27.12 14:00, Sadık "gerçek botun ismini TEREKEME-1 olarak değiştir"): bot adı TEREKEME-1 (panel + gpp.BOT_AD). Kurallar aynı.
 # U18.5 (26.12 21:55, Sadık "tamam yapalım" — kağıt canlıda önde 11/9 +6,36): giriş KAĞIT gibi HEMEN (PP_YORULMA=False; yorulma kodu duruyor, True ile geri döner).
 #       Çıkış: stop %20, %15'te kilit (≈+0,55 $) + 🪜 merdiven, TP %35 (borsada). 2 $ × 3x, en çok 3. Lab (saatlik) hemen giriş zayıf: 125 g +3,9 / 400 g −3,5 (yorulma +21/+4,7) — canlı ~10 işlemde yeniden karşılaştır.
 # U18.4 (26.12 16:05, Sadık "gerçek botta TP oldu mu yeşil işaret olsa"): panel — kâr garantili açık işlem yeşil çerçeve + 🟢 KÂR GARANTİDE; geçmişte 🟢 kâr / 🔴 zarar.
@@ -175,7 +176,7 @@ gld.BOT, gld.DOSYA_AD, gld.BOT_AD = "LD", "gercek_ld.json", "💥 Likidasyon Dev
 gld.MJ, gld.LEV, gld.MAXG, gld.STOP_MAX, gld.ZARAR_SINIR, gld.TP_YUZDE = 1.0, 10, 3, 0.04, -3.0, 0.04   # U16.1: borsada %4 limit TP
 _pp = importlib.util.spec_from_file_location("gercek_pp", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
 gpp = importlib.util.module_from_spec(_pp); _pp.loader.exec_module(gpp)   # U17.0: 🚀📉 Pompa Short gerçek ikizi
-gpp.BOT, gpp.DOSYA_AD, gpp.BOT_AD = "PP", "gercek_pp.json", "🚀📉 Pompa Short"
+gpp.BOT, gpp.DOSYA_AD, gpp.BOT_AD = "PP", "gercek_pp.json", "TEREKEME-1"
 gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 4, 0.20, -3.0, None
 gpp.TP_KADEME = [(0.35, 1.0)]   # U18.5: borsada TP %35 ·  # U18.3: borsada TP yok, merdiven stop takip eder. Eski: [(0.30, 1.0)]   # U17.9: tek TP %30 (lab: 15dk +30,9 / 4sa +23,1 / 400g +23,3 — %20: +13,2/+12,8/+23,5)                              # borsada iki limit TP
 gld.DURDUR = True                                                       # U16.2: Sadık "gerçeği kapat" — yeni gerçek işlem yok
@@ -186,7 +187,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U18.5 (26.12)"
+V = "U18.6 (27.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
