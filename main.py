@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U18.8 (27.12 14:45, Sadık "yoruldu diye yazsa listede veya yorulmaya şu kadar kaldı"): adaylar 5 dk'da bir güncellenir (RSI zirvesi, şimdiki RSI, EMA9, son kapanış); panelde adım adım yorulma durumu.
 # U18.7 (27.12 14:40, Sadık "evet açalım" — MAGMA hemen girişte +%76'dan girip stop −1,16): YORULMA TEYİDİNE GERİ DÖNÜŞ (PP_YORULMA=True).
 #       Çıkış aynı: stop %20, %15 kilit + 🪜 merdiven, TP %35. Canlı: yorulma 3/3 kâr (+1,43), hemen giriş 1/1 stop.
 # U18.6 (27.12 14:00, Sadık "gerçek botun ismini TEREKEME-1 olarak değiştir"): bot adı TEREKEME-1 (panel + gpp.BOT_AD). Kurallar aynı.
@@ -189,7 +190,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U18.7 (27.12)"
+V = "U18.8 (27.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -802,13 +803,17 @@ def pp_dongu():                                                          # U17.0
                     if now - a["t"] > PP_BEK * 3600:
                         ad_.pop(s, None); log(f"⌛ {ad(s)} {PP_BEK} sa içinde yorulma teyidi gelmedi — girilmedi", PP); kaydet(); continue
                     if s in dolu or now - PP["son_kapanis"].get(s, 0) < PP_GUN * 86400: ad_.pop(s, None); continue
-                    if len(PP["acik"]) >= PP_MAX: continue
+                    if now - a.get("kt", 0) < 300: continue                         # U18.8: 5 dk'da bir güncelle (panel durumu)
+                    a["kt"] = now
                     m = mumlar(s, "1H", 200); time.sleep(0.1)
                     if not m or len(m) < 60: continue
                     if m[-1][0] + 3_600_000 > now * 1000: m = m[:-1]                # oluşan mumu at
-                    if m[-1][0] <= a.get("ks", 0): continue                          # bu saat zaten denetlendi
-                    a["ks"] = m[-1][0]
                     c_ = [x[4] for x in m]; R_ = rsi_w(c_); E9 = ema_l(c_, 9)
+                    a["rmax"], a["rsi"], a["e9"], a["kap"] = round(max(R_[-7:-1]), 1), round(R_[-1], 1), E9[-1], c_[-1]   # U18.8 panel: yorulma durumu
+                    a["fy"] = fy.get(s) or c_[-1]; a["hazir"] = int(a["rmax"] >= PP_RSI and c_[-1] < E9[-1])
+                    if m[-1][0] <= a.get("ks", 0): continue                          # bu saat zaten denetlendi
+                    if a["hazir"] and len(PP["acik"]) >= PP_MAX: continue            # yoruldu ama yer yok → sonraki saat tekrar bakar
+                    a["ks"] = m[-1][0]
                     if max(R_[-7:-1]) >= PP_RSI and c_[-1] < E9[-1]:
                         p = fy.get(s) or c_[-1]; g_ = p * (1 - KAYMA)
                         ac(s, -1, p, f"🔔📉 yorulma teyidi: pompa +%{a['ch']*100:.0f} ({(now - a['t'])/3600:.0f} sa önce), 1 sa RSI {max(R_[-7:-1]):.0f}→EMA9 altı · stop %20 · 🪜 merdiven (%15'te kilit, her %5'te basamak) · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
