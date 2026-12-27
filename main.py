@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U18.9 (27.12 20:55, Sadık "panele her coinin yorulma durumunu ekle, ona göre manuel açayım"): 🔔 YORULMA RADARI — 24 sa ≥+%25 tüm coinler, 5 dk'da bir:
+#       1 sa RSI zirvesi (son 6 kapanmış mum), EMA9 eşiği (bu saat kapanışı bunun altında olmalı), 4 sa yön (EMA20); panelde 📉 düğmesi.
 # U18.8 (27.12 14:45, Sadık "yoruldu diye yazsa listede veya yorulmaya şu kadar kaldı"): adaylar 5 dk'da bir güncellenir (RSI zirvesi, şimdiki RSI, EMA9, son kapanış); panelde adım adım yorulma durumu.
 # U18.7 (27.12 14:40, Sadık "evet açalım" — MAGMA hemen girişte +%76'dan girip stop −1,16): YORULMA TEYİDİNE GERİ DÖNÜŞ (PP_YORULMA=True).
 #       Çıkış aynı: stop %20, %15 kilit + 🪜 merdiven, TP %35. Canlı: yorulma 3/3 kâr (+1,43), hemen giriş 1/1 stop.
@@ -190,7 +192,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U18.8 (27.12)"
+V = "U18.9 (27.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -513,7 +515,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_ft=ghf.veri(), ft=hesap_veri(FT), gercek_pp=gpp.veri(), pp=hesap_veri(PP), pp_izle=PP.get("izle") or {}, pp_aday=PP.get("aday") or {}, radar=RADAR, gercek_ld=gld.veri(), ld=hesap_veri(LD), gercek_sy=ghs.veri(), sy=hesap_veri(SY), sy_kural={"fiy": SY_FIY * 100, "sl": SY_SL * 100, "dk": SY_DK, "max": SY_MAX}, ft_kural={"fitil": FT_FITIL * 100, "hac": FT_HAC, "tp": FT_TP * 100, "saat": FT_SAAT, "max": FT_MAX}, gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_ft=ghf.veri(), ft=hesap_veri(FT), gercek_pp=gpp.veri(), pp=hesap_veri(PP), pp_izle=PP.get("izle") or {}, pp_aday=PP.get("aday") or {}, radar=RADAR, yor=YOR, gercek_ld=gld.veri(), ld=hesap_veri(LD), gercek_sy=ghs.veri(), sy=hesap_veri(SY), sy_kural={"fiy": SY_FIY * 100, "sl": SY_SL * 100, "dk": SY_DK, "max": SY_MAX}, ft_kural={"fitil": FT_FITIL * 100, "hac": FT_HAC, "tp": FT_TP * 100, "saat": FT_SAAT, "max": FT_MAX}, gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -722,6 +724,33 @@ def radar_dongu():                                                      # U17.5 
         except Exception as e: print("radar hata", e, flush=True)
         time.sleep(1200)
 
+YOR = {"liste": [], "t": 0}                                              # U18.9 🔔 yorulma radarı (elle giriş için)
+def yor_dongu():
+    while True:
+        try:
+            tk = get("tickers") or []; kr = kripto_listesi(); out = []
+            for x in tk:
+                s = x["symbol"]
+                try: v = float(x.get("usdtVolume") or 0); p = float(x["lastPr"]); ch = float(x.get("change24h") or 0)
+                except Exception: continue
+                if ch < 0.25 or s not in kr or ad(s) in ESKI or v < PP_HAC or p <= 0: continue
+                m = mumlar(s, "1H", 200); time.sleep(0.12)
+                if not m or len(m) < 60: continue
+                if m[-1][0] + 3_600_000 > time.time() * 1000: m = m[:-1]
+                c_ = [q[4] for q in m]; R_ = rsi_w(c_); E9 = ema_l(c_, 9)
+                rmax = max(R_[-6:]); hazir = rmax >= PP_RSI and c_[-1] < E9[-1]
+                k4 = mumlar(s, "4H", 60); time.sleep(0.12)
+                y4 = None
+                if k4 and len(k4) > 25:
+                    c4 = [q[4] for q in k4]; y4 = "↑" if p > ema_l(c4, 20)[-1] else "↓"
+                out.append({"s": ad(s), "p": p, "ch": ch, "v": round(v / 1e6, 1), "rmax": round(rmax, 1), "rsi": round(R_[-1], 1),
+                            "esik": E9[-1], "kap": c_[-1], "hazir": int(hazir), "uz": p / E9[-1] - 1, "y4": y4,
+                            "acik": ad(s) in [ad(z) for z in PP["acik"]]})
+            out.sort(key=lambda z: (-z["hazir"], -(z["rmax"] >= PP_RSI), z["uz"]))
+            YOR["liste"] = out; YOR["t"] = time.time()
+        except Exception as e: print("yor hata", e, flush=True)
+        time.sleep(300)
+
 PP_YORULMA = True    # U18.7: yorulma teyidine geri dönüldü · U18.5: False = kağıt kuralı (hemen gir); True = yorulma teyidi
 PP_BEK, PP_RSI, PP_STOP_BEK = 48, 80, 12   # U18.1: stop sonrası aynı coine 12 sa sonra yeniden aday olabilir
 #                                                 # U18.0: aday en çok 48 sa izlenir; 1 sa RSI eşiği
@@ -876,6 +905,7 @@ if __name__ == "__main__":
     gld.basla(LD, KLASOR)
     threading.Thread(target=pp_dongu, daemon=True).start()              # U17.0 🚀📉
     threading.Thread(target=radar_dongu, daemon=True).start()           # U17.5 📡
+    threading.Thread(target=yor_dongu, daemon=True).start()             # U18.9 🔔
     gpp.basla(PP, KLASOR)                                               # U17.0: 💵 🚀📉 Pompa Short gerçek (2 USDT × 3x, en çok 2)                                               # U16.0: 💵 💥 Likidasyon Devam Short gerçek                                               # U15.0: 💵 📉 Sahte Yükseliş Short gerçek (1 USDT × 10x, stop %6, −3 $'da durur)
     ghf.basla(FT, KLASOR)                                               # U14.0: 💵 🕯️ Uzun Fitil gerçek (1 USDT × 10x, −3 $'da durur)
     ghl.basla(HL, KLASOR)                                               # U12.0: 💵 🎲 Sürekli Long gerçek (1 USDT × 10x, −3 $'da durur)
