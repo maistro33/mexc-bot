@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U19.4 (28.12 21:40): gercek.py G2.9 — tek TP'de yanlış '⚠️ kademeli olmadı' uyarısı düzeltildi.
 # U19.3 (28.12 13:30, Sadık "merdiveni göremiyorum yoksa kapatmazdım"): panel kartında 🪜 merdiven basamakları (✅/⬜, stop, garanti $, sonraki basamak).
 # U19.2 (28.12 01:30, Sadık değişken adlarını verdi): Telegram TELE_TOKEN + MY_CHAT_ID'ye bağlandı.
 # U19.1 (28.12 01:15, Sadık "yoruldu mesajı gelmedi… Telegram var zaten Railway'de"): 📲 Telegram bildirimi — yeni 🔔 YORULDU coin, gerçek açılış/kapanış/uyarı.
@@ -202,7 +203,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U19.3 (28.12)"
+V = "U19.4 (28.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
