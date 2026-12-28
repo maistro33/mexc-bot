@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U19.1 (28.12 01:15, Sadık "yoruldu mesajı gelmedi… Telegram var zaten Railway'de"): 📲 Telegram bildirimi — yeni 🔔 YORULDU coin, gerçek açılış/kapanış/uyarı.
+#       Değişken adı otomatik bulunur (TELEGRAM_TOKEN/TELEGRAM_BOT_TOKEN/TG_TOKEN/BOT_TOKEN + TELEGRAM_CHAT_ID/TG_CHAT_ID/CHAT_ID); değerler okunmaz/gösterilmez.
 # U19.0 (27.12 21:00, Sadık "manuel açmayı 2 tane olsun"): bot otomatik en çok 3, panelden 📉 elle +2 (toplam 5; gpp.MAXG 5). Bakiye kontrolü aynı.
 # U18.9 (27.12 20:55, Sadık "panele her coinin yorulma durumunu ekle, ona göre manuel açayım"): 🔔 YORULMA RADARI — 24 sa ≥+%25 tüm coinler, 5 dk'da bir:
 #       1 sa RSI zirvesi (son 6 kapanmış mum), EMA9 eşiği (bu saat kapanışı bunun altında olmalı), 4 sa yön (EMA20); panelde 📉 düğmesi.
@@ -183,6 +185,11 @@ gld.MJ, gld.LEV, gld.MAXG, gld.STOP_MAX, gld.ZARAR_SINIR, gld.TP_YUZDE = 1.0, 10
 _pp = importlib.util.spec_from_file_location("gercek_pp", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
 gpp = importlib.util.module_from_spec(_pp); _pp.loader.exec_module(gpp)   # U17.0: 🚀📉 Pompa Short gerçek ikizi
 gpp.BOT, gpp.DOSYA_AD, gpp.BOT_AD = "PP", "gercek_pp.json", "TEREKEME-1"
+_gpp_log = gpp.log
+def _gpp_log_tg(m):                                                     # U19.1: gerçek açılış/kapanış/uyarı → Telegram
+    _gpp_log(m)
+    if any(k in m for k in ("GERÇEK SHORT", "GERÇEK KAPANDI", "⚠️", "DURDU", "durdu")): tg(m[:400])
+gpp.log = _gpp_log_tg
 gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 5, 0.20, -3.0, None
 gpp.TP_KADEME = [(0.35, 1.0)]   # U18.5: borsada TP %35 ·  # U18.3: borsada TP yok, merdiven stop takip eder. Eski: [(0.30, 1.0)]   # U17.9: tek TP %30 (lab: 15dk +30,9 / 4sa +23,1 / 400g +23,3 — %20: +13,2/+12,8/+23,5)                              # borsada iki limit TP
 gld.DURDUR = True                                                       # U16.2: Sadık "gerçeği kapat" — yeni gerçek işlem yok
@@ -193,7 +200,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U19.0 (27.12)"
+V = "U19.1 (28.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -516,7 +523,7 @@ def hesap_veri(H):
 
 def veri():
     with KIL:
-        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_ft=ghf.veri(), ft=hesap_veri(FT), gercek_pp=gpp.veri(), pp=hesap_veri(PP), pp_izle=PP.get("izle") or {}, pp_aday=PP.get("aday") or {}, radar=RADAR, yor=YOR, gercek_ld=gld.veri(), ld=hesap_veri(LD), gercek_sy=ghs.veri(), sy=hesap_veri(SY), sy_kural={"fiy": SY_FIY * 100, "sl": SY_SL * 100, "dk": SY_DK, "max": SY_MAX}, ft_kural={"fitil": FT_FITIL * 100, "hac": FT_HAC, "tp": FT_TP * 100, "saat": FT_SAAT, "max": FT_MAX}, gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
+        return dict(hesap_veri(S), v=V, kasa0=KASA0, maxa=MAXA, izle=D["izle"], tarama_t=D["tarama_t"], hata=D["hata"], sen=hesap_veri(SEN), bnf=hesap_veri(BNF), dl=hesap_veri(DL), hz=hesap_veri(HZ), hz_izle=D.get("hz_izle", []), hz_t=D.get("hz_t"), hz_kural={"dus": HZ_DUS * 100, "hac": HZ_HAC, "sl": HZ_SL * 100, "tp": HZ_TP * 100, "saat": HZ_SAAT, "max": HZ_MAX}, gercek_ps=gps.veri(), gercek_hz=ghz.veri(), gercek_ft=ghf.veri(), ft=hesap_veri(FT), gercek_pp=gpp.veri(), pp=hesap_veri(PP), pp_izle=PP.get("izle") or {}, pp_aday=PP.get("aday") or {}, radar=RADAR, yor=YOR, tg=TG_DURUM, gercek_ld=gld.veri(), ld=hesap_veri(LD), gercek_sy=ghs.veri(), sy=hesap_veri(SY), sy_kural={"fiy": SY_FIY * 100, "sl": SY_SL * 100, "dk": SY_DK, "max": SY_MAX}, ft_kural={"fitil": FT_FITIL * 100, "hac": FT_HAC, "tp": FT_TP * 100, "saat": FT_SAAT, "max": FT_MAX}, gercek_hl=ghl.veri(), hl=hesap_veri(HL), hl_bek=D.get("hl_bek_g", []), hl_kural={"lim": HL_LIM * 100, "max": HL_MAX, "sl": HL_SL * 100, "tp": HL_TP * 100, "saat": HL_SAAT}, dl_izle=D.get("dl_izle", []), dl_kural={"hac": DL_HAC, "dus": DL_DUS * 100, "sl": DL_SL * 100, "tp": DL_TP * 100, "saat": DL_SAAT, "max": DL_MAX}, ps=hesap_veri(PS), zs=hesap_veri(ZS), zs_liste=ZS.get("liste", []), zs_gun=ZS.get("gun", ""), gercek=gercek.veri(), ps_izle=sorted(D.get("ps_izle", []), key=lambda x: -x["pomp"])[:15], ps_kural={"gen": PS_GEN * 100, "genislik": D.get("genislik"), "uzak": PS_UZAK * 100, "pomp": PS_POMP * 100, "kir": PS_KIR / 4, "adim": PS_ADIM * 100, "saat": PS_SAAT}, bnf_izle=D.get("bnf_izle", []), bnf_kural={"sap": BNF_SAP * 100, "tp": BNF_TP * 100, "iz": BNF_IZ * 100},
                     dur=UCLU_DUR, kural={"geri": GERI * 100, "geri_saat": GERI_SAAT, "yon": YON_MAX, "g2": GUN2 * 100, "sl": SL * 100, "tp": TP_ADIM * 100, "saat": MAX_SAAT, "mj": MJ, "lev": LEV, "maxa": MAXA})
 
 SAYFA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html"), encoding="utf-8").read()
@@ -725,6 +732,24 @@ def radar_dongu():                                                      # U17.5 
         except Exception as e: print("radar hata", e, flush=True)
         time.sleep(1200)
 
+def _env1(*ad_): 
+    for a in ad_:
+        v = os.getenv(a)
+        if v: return a, v
+    return None, None
+TG_TOK_AD, TG_TOK = _env1("TELEGRAM_TOKEN", "TELEGRAM_BOT_TOKEN", "TG_TOKEN", "BOT_TOKEN", "TELEGRAM_API_TOKEN")   # U19.1 📲
+TG_CHAT_AD, TG_CHAT = _env1("TELEGRAM_CHAT_ID", "TG_CHAT_ID", "CHAT_ID", "TELEGRAM_CHAT", "TELEGRAM_ID")
+TG_DURUM = {"ok": bool(TG_TOK and TG_CHAT), "tok": TG_TOK_AD, "chat": TG_CHAT_AD, "son_hata": "", "gonderilen": 0}
+def tg(m):                                                              # U19.1 📲 Telegram bildirimi (hata olursa sessiz geçer)
+    if not TG_DURUM["ok"]: return
+    def _g():
+        try:
+            r = requests.post(f"https://api.telegram.org/bot{TG_TOK}/sendMessage", json={"chat_id": TG_CHAT, "text": "TEREKEME-1\n" + m}, timeout=10)
+            if r.status_code == 200: TG_DURUM["gonderilen"] += 1; TG_DURUM["son_hata"] = ""
+            else: TG_DURUM["son_hata"] = f"{r.status_code} {r.text[:120]}"
+        except Exception as e: TG_DURUM["son_hata"] = str(e)[:120]
+    threading.Thread(target=_g, daemon=True).start()
+YOR_ONCE = {}
 YOR = {"liste": [], "t": 0}                                              # U18.9 🔔 yorulma radarı (elle giriş için)
 def yor_dongu():
     while True:
@@ -747,6 +772,10 @@ def yor_dongu():
                 out.append({"s": ad(s), "p": p, "ch": ch, "v": round(v / 1e6, 1), "rmax": round(rmax, 1), "rsi": round(R_[-1], 1),
                             "esik": E9[-1], "kap": c_[-1], "hazir": int(hazir), "uz": p / E9[-1] - 1, "y4": y4,
                             "acik": ad(s) in [ad(z) for z in PP["acik"]]})
+            for z in out:                                                   # U19.1: yeni yorulan coin → Telegram
+                if z["hazir"] and not YOR_ONCE.get(z["s"]) and not z["acik"]:
+                    tg(f"🔔 {z['s']} YORULDU\n24 sa +%{z['ch']*100:.0f} · RSI zirvesi {z['rmax']:.0f} · 1 sa EMA9 altında kapandı\nfiyat {z['p']:.6g} · 4 sa yön {z['y4'] or '?'}\nPanelden 📉 açabilirsin")
+                YOR_ONCE[z["s"]] = z["hazir"]
             out.sort(key=lambda z: (-z["hazir"], -(z["rmax"] >= PP_RSI), z["uz"]))
             YOR["liste"] = out; YOR["t"] = time.time()
         except Exception as e: print("yor hata", e, flush=True)
