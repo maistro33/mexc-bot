@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U19.2 (28.12 01:30, Sadık değişken adlarını verdi): Telegram TELE_TOKEN + MY_CHAT_ID'ye bağlandı.
 # U19.1 (28.12 01:15, Sadık "yoruldu mesajı gelmedi… Telegram var zaten Railway'de"): 📲 Telegram bildirimi — yeni 🔔 YORULDU coin, gerçek açılış/kapanış/uyarı.
 #       Değişken adı otomatik bulunur (TELEGRAM_TOKEN/TELEGRAM_BOT_TOKEN/TG_TOKEN/BOT_TOKEN + TELEGRAM_CHAT_ID/TG_CHAT_ID/CHAT_ID); değerler okunmaz/gösterilmez.
 # U19.0 (27.12 21:00, Sadık "manuel açmayı 2 tane olsun"): bot otomatik en çok 3, panelden 📉 elle +2 (toplam 5; gpp.MAXG 5). Bakiye kontrolü aynı.
@@ -200,7 +201,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U19.1 (28.12)"
+V = "U19.2 (28.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -737,8 +738,8 @@ def _env1(*ad_):
         v = os.getenv(a)
         if v: return a, v
     return None, None
-TG_TOK_AD, TG_TOK = _env1("TELEGRAM_TOKEN", "TELEGRAM_BOT_TOKEN", "TG_TOKEN", "BOT_TOKEN", "TELEGRAM_API_TOKEN")   # U19.1 📲
-TG_CHAT_AD, TG_CHAT = _env1("TELEGRAM_CHAT_ID", "TG_CHAT_ID", "CHAT_ID", "TELEGRAM_CHAT", "TELEGRAM_ID")
+TG_TOK_AD, TG_TOK = _env1("TELE_TOKEN", "TELEGRAM_TOKEN", "TELEGRAM_BOT_TOKEN", "TG_TOKEN", "BOT_TOKEN", "TELEGRAM_API_TOKEN")   # U19.1 📲
+TG_CHAT_AD, TG_CHAT = _env1("MY_CHAT_ID", "TELEGRAM_CHAT_ID", "TG_CHAT_ID", "CHAT_ID", "TELEGRAM_CHAT", "TELEGRAM_ID")
 TG_DURUM = {"ok": bool(TG_TOK and TG_CHAT), "tok": TG_TOK_AD, "chat": TG_CHAT_AD, "son_hata": "", "gonderilen": 0}
 def tg(m):                                                              # U19.1 📲 Telegram bildirimi (hata olursa sessiz geçer)
     if not TG_DURUM["ok"]: return
