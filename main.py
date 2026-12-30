@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U19.5 (30.12 11:10, Sadık "MAGMA aç diyorum zaten açık diyor"): gerçek açılamayan kağıt işlem 60 sn sonra iptal (yer boşalır, bekleme süresi konmaz) + G3.0 en az 5 $ düzeltmesi.
 # U19.4 (28.12 21:40): gercek.py G2.9 — tek TP'de yanlış '⚠️ kademeli olmadı' uyarısı düzeltildi.
 # U19.3 (28.12 13:30, Sadık "merdiveni göremiyorum yoksa kapatmazdım"): panel kartında 🪜 merdiven basamakları (✅/⬜, stop, garanti $, sonraki basamak).
 # U19.2 (28.12 01:30, Sadık değişken adlarını verdi): Telegram TELE_TOKEN + MY_CHAT_ID'ye bağlandı.
@@ -203,7 +204,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U19.4 (28.12)"
+V = "U19.5 (30.12)"
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -811,6 +812,8 @@ def pp_dongu():                                                          # U17.0
                 c = fy.get(s)
                 if not c: continue
                 g = q["giris"]
+                if s not in gpp.G["islem"] and f"{s}:{q['t']}" in gpp.G.get("kullanilan", {}) and time.time() - q["t"] > 60 and not any(h.get("s") == ad(s) and h.get("t", 0) >= q["t"] - 5 for h in (gpp.G.get("gecmis") or [])):   # U19.5: gerçek açılamadıysa kağıdı da kapat (yer tutmasın, "zaten açık" demesin)
+                    kapat(s, c * (1 + KAYMA), "✖️ gerçekte açılamadı (iptal)", H=PP); PP["son_kapanis"].pop(s, None); kaydet(); continue
                 if s not in gpp.G["islem"] and any(h.get("s") == ad(s) and h.get("t", 0) >= q["t"] - 5 for h in (gpp.G.get("gecmis") or [])):   # U17.7: gerçek kapandıysa (TP/stop/elle) kağıt da kapanır, yer boşalır
                     kapat(s, c * (1 + KAYMA), "💵 gerçekte kapandı (eşitlendi)", H=PP)
                     if not q.get("kilit") and c > g: PP["son_kapanis"][s] = time.time() - PP_GUN * 86400 + PP_STOP_BEK * 3600; kaydet()   # U18.1: stoptan sonra 12 sa

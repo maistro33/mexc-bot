@@ -1,4 +1,5 @@
 # 💵 GERÇEK PARA — 🎈 Pompa Sonu'nun gerçek ikizi. Sürüm G1.1 (04.12)
+# G3.0 (30.12, MAGMA 'less than the minimum amount 5 USDT'): adet yuvarlanınca 5 $ altına düşerse en küçük geçerli adede yükselt (en çok 1,8× hedef).
 # G2.9 (28.12, Sadık Telegram'da '⚠️ kademeli olmadı' gördü): tek kademede son adımdan sonra 0 adet hesaplanıp hata veriyordu → TP iptal edilip yeniden konuyordu. Düzeltildi.
 # G2.8 (17.12): TP_KADEME = [(yüzde, oran), ...] ayarlıysa borsaya birden çok reduceOnly limit TP konur (ör. %20'de yarı, %35'te yarı).
 #       Kademeli TP konamazsa tek TP (ilk kademe, tüm adet) denenir. Kapanışta hepsi iptal edilir.
@@ -29,7 +30,7 @@
 # Railway değişkenleri (Sadık kendisi girer, sohbete yazılmaz): BITGET_API, BITGET_SEC, BITGET_PASS, ISLEM_SIFRE (en az 6 karakter)
 import hmac, json, os, threading, time, traceback
 
-GV = "G2.9 (28.12)"
+GV = "G3.0 (30.12)"
 BOT, DOSYA_AD, BOT_AD = "DL", "gercek.json", "🟢 Dipten Long"     # G2.1: aynı modülün 2. kopyası 🎈 Pompa Sonu için (main.py ayarlar)
 DURDUR = False   # G1.1: yeni gerçek işlem açılmıyor — 5x izole'de tasfiye (~%19) stoptan (tepe+%1, %20–36 uzakta) önce geliyor; Sadık'ın kararı bekleniyor
 MJ, LEV, MAXG, ZARAR_SINIR = 2.0, 3, 4, -15.0                   # G1.2: kaldıraç 5x → 3x (Sadık 04.12 onayı)
@@ -177,6 +178,13 @@ def ac(s, kq):
     if not ok: log(f"✖️ {ad(s)} gerçek açılmadı — {neden}"); return
     fiyat = float(x.fetch_ticker(cs)["last"])
     adet = float(x.amount_to_precision(cs, MJ * LEV / fiyat))
+    if adet * fiyat < 5.15:                                                  # G3.0: Bitget en az 5 USDT — pahalı coinde adet yuvarlanınca altına düşüyordu (MAGMA 4,13 $)
+        a_ = 5.3 / fiyat
+        for _ in range(8):
+            adet = float(x.amount_to_precision(cs, a_))
+            if adet * fiyat >= 5.15: break
+            a_ *= 1.25
+        if adet * fiyat > MJ * LEV * 1.8: log(f"✖️ {ad(s)} gerçek açılmadı — en küçük emir {adet * fiyat:.2f} $ (çok büyük)"); return
     if adet <= 0: log(f"✖️ {ad(s)} gerçek açılmadı — adet çok küçük"); return
     if u * (fiyat - kq["stop"]) <= fiyat * 0.002: log(f"✖️ {ad(s)} gerçek açılmadı — fiyat stopa çok yakın/öte"); return
     o = x.create_order(cs, "market", "buy" if u == 1 else "sell", adet, None, {"marginMode": "isolated"})
