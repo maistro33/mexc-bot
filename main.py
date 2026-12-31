@@ -1,4 +1,7 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U19.6 (31.12 10:35, Sadık "terekeme botu haricinde açık kalmasın", Railway faturası ~10 $): eski kağıt botlar (Üçlü Onay tarama, DL/PS/HZ/HL/FT/SY/LD,
+#       genişlik) ve 7 durmuş gerçek modülün döngüleri (her biri ayrı ccxt + borsa sorgusu) BAŞLATILMAZ → RAM ~1,2 GB idi. Çalışan: 🚀📉 PP + gpp,
+#       yorulma radarı, 📡 radar, Telegram, panel. Kural değişmedi. Geri açmak: ESKI_KAPALI = False.
 # U19.5 (30.12 11:10, Sadık "MAGMA aç diyorum zaten açık diyor"): gerçek açılamayan kağıt işlem 60 sn sonra iptal (yer boşalır, bekleme süresi konmaz) + G3.0 en az 5 $ düzeltmesi.
 # U19.4 (28.12 21:40): gercek.py G2.9 — tek TP'de yanlış '⚠️ kademeli olmadı' uyarısı düzeltildi.
 # U19.3 (28.12 13:30, Sadık "merdiveni göremiyorum yoksa kapatmazdım"): panel kartında 🪜 merdiven basamakları (✅/⬜, stop, garanti $, sonraki basamak).
@@ -204,7 +207,8 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U19.5 (30.12)"
+V = "U19.6 (31.12)"
+ESKI_KAPALI = True                                                       # U19.6: sadece TEREKEME-1 (🚀📉 PP + gpp) çalışır
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
 YON_MAX = 5                                                             # U1.2: aynı yönde en çok 5 (3 ayda +123 → +148 $, en büyük düşüş 35 → 28 $)
@@ -494,13 +498,14 @@ def dongu():
             tk = get("tickers")
             if tk:
                 D["fiyat"] = {x["symbol"]: float(x["lastPr"]) for x in tk if x.get("lastPr")}
-                yonet(DL, ters_ac=False); yonet(PS, ters_ac=False); yonet(HZ, ters_ac=False); yonet(HL, ters_ac=False)                # U9.0 Dipten Long · U9.1 + Pompa Sonu
-                b = int((time.time() - 6) // 900)
-                if b != S.get("bar"):
-                    S["bar"] = b
-                    try: tara(tk)
-                    except Exception as e: D["hata"] = "tarama: " + str(e)[:100]; traceback.print_exc()
-                if time.time() - son_g >= 60: son_g = time.time(); grafik_guncelle()
+                if not ESKI_KAPALI:                                         # U19.6: eski kağıt botlar kapalı (Railway RAM/maliyet) — sadece fiyat
+                    yonet(DL, ters_ac=False); yonet(PS, ters_ac=False); yonet(HZ, ters_ac=False); yonet(HL, ters_ac=False)                # U9.0 Dipten Long · U9.1 + Pompa Sonu
+                    b = int((time.time() - 6) // 900)
+                    if b != S.get("bar"):
+                        S["bar"] = b
+                        try: tara(tk)
+                        except Exception as e: D["hata"] = "tarama: " + str(e)[:100]; traceback.print_exc()
+                    if time.time() - son_g >= 60: son_g = time.time(); grafik_guncelle()
             D["hata"] = "" if tk else "Bitget'e ulaşılamadı"
         except Exception as e: D["hata"] = str(e)[:120]; traceback.print_exc()
         time.sleep(4)
@@ -933,20 +938,25 @@ def genislik_dongu():                                                   # U5.2: 
 
 if __name__ == "__main__":
     threading.Thread(target=dongu, daemon=True).start()
-    threading.Thread(target=genislik_dongu, daemon=True).start()
-    threading.Thread(target=hl_dongu, daemon=True).start()              # U12.0 🎲
+    if not ESKI_KAPALI:                                                 # U19.6: eski kağıt/gerçek botlar (hepsi durmuş, 0 açık) artık başlatılmaz
+      threading.Thread(target=genislik_dongu, daemon=True).start()
+      threading.Thread(target=hl_dongu, daemon=True).start()              # U12.0 🎲
     # threading.Thread(target=hizli_dongu, daemon=True).start()  # U13.0: ⚡ kapalı          # U10.1 ⚡        # U9.1: Pompa Sonu filtresi
-    threading.Thread(target=ft_dongu, daemon=True).start()              # U14.0 🕯️
-    threading.Thread(target=sy_dongu, daemon=True).start()              # U15.0 📉
-    ghs.basla(SY, KLASOR)
-    gld.basla(LD, KLASOR)
+      threading.Thread(target=ft_dongu, daemon=True).start()              # U14.0 🕯️
+      threading.Thread(target=sy_dongu, daemon=True).start()              # U15.0 📉
+      ghs.basla(SY, KLASOR)
+      gld.basla(LD, KLASOR)
     threading.Thread(target=pp_dongu, daemon=True).start()              # U17.0 🚀📉
     threading.Thread(target=radar_dongu, daemon=True).start()           # U17.5 📡
     threading.Thread(target=yor_dongu, daemon=True).start()             # U18.9 🔔
     gpp.basla(PP, KLASOR)                                               # U17.0: 💵 🚀📉 Pompa Short gerçek (2 USDT × 3x, en çok 2)                                               # U16.0: 💵 💥 Likidasyon Devam Short gerçek                                               # U15.0: 💵 📉 Sahte Yükseliş Short gerçek (1 USDT × 10x, stop %6, −3 $'da durur)
-    ghf.basla(FT, KLASOR)                                               # U14.0: 💵 🕯️ Uzun Fitil gerçek (1 USDT × 10x, −3 $'da durur)
-    ghl.basla(HL, KLASOR)                                               # U12.0: 💵 🎲 Sürekli Long gerçek (1 USDT × 10x, −3 $'da durur)
-    ghz.basla(HZ, KLASOR)                                               # U11.0: 💵 ⚡ Hızlı Dip gerçek (3 USDT × 5x, en çok 3)
-    gps.basla(PS, KLASOR)                                               # U9.1: 🎈 Pompa Sonu gerçek (3 USDT × 2x)
-    gercek.basla(DL, KLASOR)                                            # U9.0: gerçek ikiz artık Dipten Long                                            # U7.0
+    if not ESKI_KAPALI: ghf.basla(FT, KLASOR)                                               # U14.0: 💵 🕯️ Uzun Fitil gerçek (1 USDT × 10x, −3 $'da durur)
+    if not ESKI_KAPALI: ghl.basla(HL, KLASOR)                                               # U12.0: 💵 🎲 Sürekli Long gerçek (1 USDT × 10x, −3 $'da durur)
+    if not ESKI_KAPALI: ghz.basla(HZ, KLASOR)                                               # U11.0: 💵 ⚡ Hızlı Dip gerçek (3 USDT × 5x, en çok 3)
+    if not ESKI_KAPALI: gps.basla(PS, KLASOR)                                               # U9.1: 🎈 Pompa Sonu gerçek (3 USDT × 2x)
+    if not ESKI_KAPALI: gercek.basla(DL, KLASOR)                                            # U9.0: gerçek ikiz artık Dipten Long                                            # U7.0
+    if ESKI_KAPALI:
+        for m_ in (ghs, gld, ghf, ghl, ghz, gps, gercek):
+            try: m_.yukle(KLASOR)                                       # sadece geçmişi panelde göster, döngü yok
+            except Exception: pass
     ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "8080"))), Panel).serve_forever()
