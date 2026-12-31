@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U19.8 (31.12 15:45, Sadık "ekleyelim"): 🩸 satış baskısı GÖZLEM — radar coinlerinde son 100 işlemin satış payı + açık pozisyon (OI) 1 sa değişimi
+#       + 24 sa tepeden düşüş; saatte bir /data/baski.json'a kaydedilir. İŞLEM AÇMAZ, kural değişmedi. ~2 hafta sonra işe yarıyor mu bakılacak.
 # U19.7 (31.12 15:35, Sadık "yükselen coine neden yoruldu diyor" — TRIA): radar 🔔 YORULDU ve 📉 SHORT düğmesi artık ŞU ANKİ fiyat da EMA9'un
 #       altında (≤ +%1) iken gösterilir. Mum EMA9 altında kapandı ama fiyat tekrar üstüne çıktıysa "⚠️ geri yükseldi — girme". Bot kuralı değişmedi.
 # U19.6 (31.12 10:35, Sadık "terekeme botu haricinde açık kalmasın", Railway faturası ~10 $): eski kağıt botlar (Üçlü Onay tarama, DL/PS/HZ/HL/FT/SY/LD,
@@ -209,7 +211,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U19.7 (31.12)"
+V = "U19.8 (31.12)"
 ESKI_KAPALI = True                                                       # U19.6: sadece TEREKEME-1 (🚀📉 PP + gpp) çalışır
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
@@ -761,6 +763,25 @@ def tg(m):                                                              # U19.1 
         except Exception as e: TG_DURUM["son_hata"] = str(e)[:120]
     threading.Thread(target=_g, daemon=True).start()
 YOR_ONCE = {}
+BASKI_DOSYA = os.path.join(KLASOR, "baski.json")                          # U19.8 🩸 satış baskısı gözlem kaydı (işlem açmaz)
+try: BASKI = json.load(open(BASKI_DOSYA))
+except Exception: BASKI = {"kayit": [], "son": {}}
+OIH = {}
+def baski_olc(s, p):                                                    # U19.8: son 100 işlemde satış payı + OI değişimi (≈1 sa)
+    sat = oi1 = None
+    try:
+        f_ = get("fills", symbol=s, limit="100") or []
+        b_ = sum(float(x["size"]) * float(x["price"]) for x in f_ if x.get("side") == "buy"); s_ = sum(float(x["size"]) * float(x["price"]) for x in f_ if x.get("side") == "sell")
+        if b_ + s_ > 0: sat = s_ / (b_ + s_)
+    except Exception: pass
+    try:
+        o_ = get("open-interest", symbol=s); oi = float(o_["openInterestList"][0]["size"]) if o_ else None
+        if oi:
+            h_ = OIH.setdefault(s, []); h_.append((time.time(), oi)); OIH[s] = h_ = [z for z in h_ if time.time() - z[0] < 7200]
+            eski = [z for z in h_ if time.time() - z[0] >= 3000]
+            if eski: oi1 = oi / eski[-1][1] - 1
+    except Exception: pass
+    return sat, oi1
 YOR = {"liste": [], "t": 0}                                              # U18.9 🔔 yorulma radarı (elle giriş için)
 def yor_dongu():
     while True:
@@ -782,7 +803,16 @@ def yor_dongu():
                 y4 = None
                 if k4 and len(k4) > 25:
                     c4 = [q[4] for q in k4]; y4 = "↑" if p > ema_l(c4, 20)[-1] else "↓"
-                out.append({"s": ad(s), "p": p, "ch": ch, "v": round(v / 1e6, 1), "rmax": round(rmax, 1), "rsi": round(R_[-1], 1),
+                sat, oi1 = baski_olc(s, p); time.sleep(0.12)
+                tepe24 = max(q[2] for q in m[-24:]); dd24 = 1 - p / tepe24
+                if time.time() - BASKI["son"].get(ad(s), 0) >= 3600:          # U19.8: coin başına saatte bir kayıt (sonra: puan yüksekken gerçekten düştü mü?)
+                    BASKI["son"][ad(s)] = time.time()
+                    BASKI["kayit"].append({"s": ad(s), "t": int(time.time()), "p": p, "ch": round(ch, 3), "rmax": round(rmax, 1), "sat": None if sat is None else round(sat, 3),
+                                           "oi1": None if oi1 is None else round(oi1, 4), "dd": round(dd24, 3), "hz": int(hazir)})
+                    BASKI["kayit"] = BASKI["kayit"][-5000:]
+                    try: json.dump(BASKI, open(BASKI_DOSYA, "w"))
+                    except Exception: pass
+                out.append({"s": ad(s), "p": p, "ch": ch, "sat": sat, "oi1": oi1, "dd": dd24, "v": round(v / 1e6, 1), "rmax": round(rmax, 1), "rsi": round(R_[-1], 1),
                             "esik": E9[-1], "kap": c_[-1], "hazir": int(hazir), "geri": int(geri), "uz": p / E9[-1] - 1, "y4": y4,
                             "acik": ad(s) in [ad(z) for z in PP["acik"]]})
             for z in out:                                                   # U19.1: yeni yorulan coin → Telegram

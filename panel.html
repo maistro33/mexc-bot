@@ -109,7 +109,7 @@ $('yor').innerHTML=YR.map(y=>{const r1=y.rmax>=80;const dur=y.hazir?'<b style="c
 return `<div style="padding:9px 2px;border-bottom:1px solid #ffffff12${y.hazir?';background:#22c55e14':''}"><div class="row"><b>${y.s}${y.acik?' <small>(açık)</small>':''}</b>${dur}</div>
 <div class="sub" style="margin:3px 0">24 sa +${f(y.ch*100,0)}% · fiyat ${fy(y.p)} · 4s ${y.y4||'?'}</div>
 <div class="sub" style="margin:2px 0">${r1?'✅':'⬜'} ① RSI zirvesi ${f(y.rmax,0)}${r1?'':' (80\'e '+f(80-y.rmax,0)+')'} · şimdi ${f(y.rsi,0)}</div>
-<div class="sub" style="margin:2px 0">${y.hazir?'✅':'⬜'} ② şu anki fiyat EMA9 altında olmalı · eşik ${fy(y.esik)} · fiyat ${y.uz>=0?'%'+f(y.uz*100,1)+' üstünde':'%'+f(-y.uz*100,1)+' altında'}</div>
+${y.sat!=null||y.oi1!=null?`<div class="sub" style="margin:2px 0">🩸 satış baskısı (gözlem): satış ${y.sat!=null?'%'+f(y.sat*100,0):'–'}${y.sat>=0.6?' 🔴':''} · OI 1 sa ${y.oi1!=null?(y.oi1>=0?'+':'')+f(y.oi1*100,1)+'%':'ölçülüyor'}${y.oi1<=-0.05?' 🔻':''} · tepeden −%${f((y.dd||0)*100,0)}</div>`:''}<div class="sub" style="margin:2px 0">${y.hazir?'✅':'⬜'} ② şu anki fiyat EMA9 altında olmalı · eşik ${fy(y.esik)} · fiyat ${y.uz>=0?'%'+f(y.uz*100,1)+' üstünde':'%'+f(-y.uz*100,1)+' altında'}</div>
 ${y.hazir&&!y.acik?`<div style="text-align:right"><button onclick="gac('${y.s}')">📉 SHORT aç</button></div>`:''}</div>`}).join('')||'<div class="sub">24 saatte +%25 üstü coin yok</div>';
 const RD=(d.radar&&d.radar.liste)||[];if(d.radar&&d.radar.t)$('rdt').textContent='güncelleme '+sa(d.radar.t);
 const rk=window.RK||'g1',pc=x=>x==null?'–':`<span class="${x>=0?'g':'r'}" style="${Math.abs(x)>=0.3?'font-weight:800':''}">${x>=0?'+':'−'}${f(Math.abs(x)*100,0)}%</span>`;
