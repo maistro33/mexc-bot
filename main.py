@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U19.7 (31.12 15:35, Sadık "yükselen coine neden yoruldu diyor" — TRIA): radar 🔔 YORULDU ve 📉 SHORT düğmesi artık ŞU ANKİ fiyat da EMA9'un
+#       altında (≤ +%1) iken gösterilir. Mum EMA9 altında kapandı ama fiyat tekrar üstüne çıktıysa "⚠️ geri yükseldi — girme". Bot kuralı değişmedi.
 # U19.6 (31.12 10:35, Sadık "terekeme botu haricinde açık kalmasın", Railway faturası ~10 $): eski kağıt botlar (Üçlü Onay tarama, DL/PS/HZ/HL/FT/SY/LD,
 #       genişlik) ve 7 durmuş gerçek modülün döngüleri (her biri ayrı ccxt + borsa sorgusu) BAŞLATILMAZ → RAM ~1,2 GB idi. Çalışan: 🚀📉 PP + gpp,
 #       yorulma radarı, 📡 radar, Telegram, panel. Kural değişmedi. Geri açmak: ESKI_KAPALI = False.
@@ -207,7 +209,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U19.6 (31.12)"
+V = "U19.7 (31.12)"
 ESKI_KAPALI = True                                                       # U19.6: sadece TEREKEME-1 (🚀📉 PP + gpp) çalışır
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
@@ -773,13 +775,15 @@ def yor_dongu():
                 if not m or len(m) < 60: continue
                 if m[-1][0] + 3_600_000 > time.time() * 1000: m = m[:-1]
                 c_ = [q[4] for q in m]; R_ = rsi_w(c_); E9 = ema_l(c_, 9)
-                rmax = max(R_[-6:]); hazir = rmax >= PP_RSI and c_[-1] < E9[-1]
+                rmax = max(R_[-6:]); teyit = rmax >= PP_RSI and c_[-1] < E9[-1]
+                hazir = teyit and p < E9[-1] * 1.01                         # U19.7: fiyat yeniden EMA9 üstüne kaçtıysa YORULDU sayma (TRIA dersi)
+                geri = teyit and not hazir
                 k4 = mumlar(s, "4H", 60); time.sleep(0.12)
                 y4 = None
                 if k4 and len(k4) > 25:
                     c4 = [q[4] for q in k4]; y4 = "↑" if p > ema_l(c4, 20)[-1] else "↓"
                 out.append({"s": ad(s), "p": p, "ch": ch, "v": round(v / 1e6, 1), "rmax": round(rmax, 1), "rsi": round(R_[-1], 1),
-                            "esik": E9[-1], "kap": c_[-1], "hazir": int(hazir), "uz": p / E9[-1] - 1, "y4": y4,
+                            "esik": E9[-1], "kap": c_[-1], "hazir": int(hazir), "geri": int(geri), "uz": p / E9[-1] - 1, "y4": y4,
                             "acik": ad(s) in [ad(z) for z in PP["acik"]]})
             for z in out:                                                   # U19.1: yeni yorulan coin → Telegram
                 if z["hazir"] and not YOR_ONCE.get(z["s"]) and not z["acik"]:
