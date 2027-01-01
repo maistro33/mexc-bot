@@ -51,6 +51,7 @@ details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.lo
 <div class="st3"><div><b id="s1">–</b><span>Toplam kâr/zarar</span></div><div><b id="s2">–</b><span>İşlem · kazanan</span></div><div><b id="s3">–</b><span>Açık işlemler</span></div></div>
 <div class="alert" id="hata"></div></div>
 
+<div class="sec"><h3>⚡ TEREKEME-2 Scalp</h3><span id="sct"></span></div><div class="card" style="padding:10px"><div id="sc"></div></div>
 <div class="sec"><h3>Açık işlemler</h3><span id="acn"></span></div><div id="poz"></div>
 <div class="sec"><h3>📡 Radar</h3><span id="rdt"></span></div>
 <div class="card" style="padding:10px 10px 6px">
@@ -81,7 +82,10 @@ const sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm'
 async function gac(s){const sf=prompt(s+' için GERÇEK SHORT açılsın mı?\n2 $ × 3x · stop %20 · 🪜 merdiven · en çok 3 gün\nİşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/ac',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
 async function gkapat(s){const sf=prompt(s+' işlemi şimdi kapatılsın mı? İşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/kapat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
 async function yenile(){try{
-const d=await(await fetch('api',{cache:'no-store'})).json(),g=d.gercek_pp||{};
+const d=await(await fetch('api',{cache:'no-store'})).json(),g=d.gercek_pp||{};try{const q=d.gercek_sc||{},P=q.P||[],L=q.log||[],S=q.son||[];$('sct').textContent=`toplam ${(q.zarar>=0?'+':'')+(q.zarar||0).toFixed(2)} $ · açık ${P.length}/${q.maxg||6}`;
+$('sc').innerHTML=(P.map(p=>`<div class="row"><b>${p.s} LONG</b><span class="${(p.pnl||0)>=0?'g':'r'}">${p.pnl!=null?((p.pnl>=0?'+':'')+p.pnl.toFixed(2)+' $'):'…'}</span></div><div class="sub">giriş ${p.giris} · stop ${p.stop??'–'}${p.borsa&&p.borsa.length?' ✅ borsada':' ⚠️'}</div>`).join('')||'<div class="sub">açık scalp yok — sinyal bekleniyor</div>')
++S.slice(0,8).map(x=>`<div class="sub">${(x.pnl||0)>0?'🟢':'🔴'} ${x.s} ${x.pnl!=null?((x.pnl>=0?'+':'')+x.pnl.toFixed(2)+' $'):''} · ${x.neden||''}</div>`).join('')
++L.slice(0,4).map(x=>`<div class="sub" style="opacity:.7">${new Date(x[0]*1000).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'})} ${x[1]}</div>`).join('');}catch(e){}
 const tum=['gercek_pp','gercek_ld','gercek_sy','gercek_ft','gercek_hl','gercek_ps','gercek_hz','gercek'].map(k=>d[k]).filter(Boolean);
 const BK=tum.map(x=>x.bakiye).find(v=>v!=null);$('bak').textContent=BK!=null?f(BK,2):'…';
 $('saat').textContent=new Date().toLocaleTimeString('tr-TR',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',second:'2-digit'});$('dot').style.background='var(--g)';$('ver').textContent=d.v;
