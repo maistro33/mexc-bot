@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U20.1 (01.01 22:25, Sadık "eski bottan kalan paneli kaldır, sadece şu anki scalp, isim aynı olabilir"): yeni panel.html (P3.0) sadece ⚡ Scalp; eski panel panel_eski.html.
+#       Eski botun açık işlemi (COW) kapanana kadar aynı listede "eski bot" etiketiyle görünür. ✋ Kapat artık scalp işlemlerini de kapatır.
 # U20.0 (01.01 22:20, Sadık "son kez… scalp, 2 USDT 5x, bütün bakiyeyi kullansın, kural koyma, stratejiyi sen belirle, test etmeyle uğraşma"): ⚡ TEREKEME-2.
 #       Yükselen coin (24 sa ≥ +%10, hacim ≥ 5M) + 5 dk mum sert KIRMIZI (≥ 4×ATR) + hacim ≥ 3× ort + fiyat 1 günlük EMA üstü → LONG (piyasa).
 #       TP 3×ATR (kağıt izler, piyasa ile kapatır), stop 2×ATR (%0,6–4, borsada), en çok 3 sa. 2 USDT × 5x izole, aynı anda en çok 6. Zarar sınırı YOK (Sadık istedi).
@@ -210,7 +212,7 @@ gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3,
 gpp.DURDUR = True   # U19.9 (01.01 14:25, Sadık "hepsi ters gidiyor… yeter ki kaybetme, kontrol sende"): YENİ gerçek işlem açılmaz (bot + elle). Açıklar stop/merdivenle yönetilir. Geri açmak: False
 _sc = importlib.util.spec_from_file_location("gercek_sc", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gercek.py"))
 gsc = importlib.util.module_from_spec(_sc); _sc.loader.exec_module(gsc)   # U20.0: ⚡ TEREKEME-2 scalp gerçek ikizi
-gsc.BOT, gsc.DOSYA_AD, gsc.BOT_AD = "SC", "gercek_sc.json", "⚡ TEREKEME-2 Scalp"
+gsc.BOT, gsc.DOSYA_AD, gsc.BOT_AD = "SC", "gercek_sc.json", "TEREKEME-1 ⚡ Scalp"
 _gsc_log = gsc.log
 def _gsc_log_tg(m):
     _gsc_log(m)
@@ -227,7 +229,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U20.0 (01.01)"
+V = "U20.1 (01.01)"
 ESKI_KAPALI = True                                                       # U19.6: sadece TEREKEME-1 (🚀📉 PP + gpp) çalışır
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
@@ -589,7 +591,7 @@ class Panel(BaseHTTPRequestHandler):
                     ac(sm, -1, p_, f"✋📉 MANUEL short (panelden) · stop %20 · 🪜 merdiven (%15'te kilit, her %5'te basamak) · en çok 3 gün", H=PP, stop=g_ * (1 + PP_SL), adim=9, saat=PP_GUN * 24)
                     PP["son_kapanis"][sm] = time.time(); kaydet()
                     ok, m = True, f"✅ {s_} SHORT açıldı @ {p_:g} — gerçek işlem birkaç saniye içinde borsada açılır (stop {g_*(1+PP_SL):.6g})"
-            elif ok: ok, m = (gpp if sm in gpp.G["islem"] else gld if sm in gld.G["islem"] else ghs if sm in ghs.G["islem"] else ghf if sm in ghf.G["islem"] else ghl if sm in ghl.G["islem"] else ghz if sm in ghz.G["islem"] else gps if sm in gps.G["islem"] else gercek).kapat(s_)
+            elif ok: ok, m = (gsc if sm in gsc.G["islem"] else gpp if sm in gpp.G["islem"] else gld if sm in gld.G["islem"] else ghs if sm in ghs.G["islem"] else ghf if sm in ghf.G["islem"] else ghl if sm in ghl.G["islem"] else ghz if sm in ghz.G["islem"] else gps if sm in gps.G["islem"] else gercek).kapat(s_)
         except Exception as e: ok, m = False, "Hata: " + str(e)[:80]
         b = json.dumps({"ok": ok, "m": m}, ensure_ascii=False).encode()
         self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(b)
@@ -1041,8 +1043,10 @@ if __name__ == "__main__":
       ghs.basla(SY, KLASOR)
       gld.basla(LD, KLASOR)
     threading.Thread(target=pp_dongu, daemon=True).start()              # U17.0 🚀📉
-    threading.Thread(target=radar_dongu, daemon=True).start()           # U17.5 📡
-    threading.Thread(target=yor_dongu, daemon=True).start()             # U18.9 🔔
+    # U20.1: eski 📡 radar kapalı
+    # threading.Thread(target=radar_dongu, daemon=True).start()
+    # U20.1: eski 🔔 yorulma radarı + Telegram "YORULDU" kapalı
+    # threading.Thread(target=yor_dongu, daemon=True).start()
     threading.Thread(target=sc_dongu, daemon=True).start()              # U20.0 ⚡
     gsc.basla(SC, KLASOR)
     gpp.basla(PP, KLASOR)                                               # U17.0: 💵 🚀📉 Pompa Short gerçek (2 USDT × 3x, en çok 2)                                               # U16.0: 💵 💥 Likidasyon Devam Short gerçek                                               # U15.0: 💵 📉 Sahte Yükseliş Short gerçek (1 USDT × 10x, stop %6, −3 $'da durur)

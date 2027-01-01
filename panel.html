@@ -1,134 +1,53 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07080c"><title>TEREKEME-1</title>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07080c"><title>TEREKEME-1 ⚡</title>
 <style>
-/* P2.0 (17.12, Sadık "eski paneldekileri de sil, temiz bir sayfa, şekilli, kaliteli, göze hoş gelen"): sadece 🚀📉 Pompa Short */
+/* P3.0 (01.01, Sadık "eski bottan kalan paneli kaldır, eskiden bir şey kalmasın, sadece şu anki scalp"): sadece ⚡ Scalp */
 :root{--bg:#07080c;--k:#10121a;--k2:#161924;--c:#232838;--y:#f2f4f9;--s:#8a92a6;--g:#16d39a;--r:#ff4d6a;--a:#ffb020;--m:#8b7cff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#2a1d4a55,transparent 60%),radial-gradient(700px 400px at -10% 10%,#3a1a2455,transparent 60%),var(--bg);color:var(--y);font:14px/1.5 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;min-height:100vh}
+body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#1d3a4a55,transparent 60%),var(--bg);color:var(--y);font:14px/1.5 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
 .w{max-width:460px;margin:auto;padding:max(16px,env(safe-area-inset-top)) 16px 48px}
 .top{display:flex;justify-content:space-between;align-items:center}
-.brand{display:flex;align-items:center;gap:10px}.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#ff4d6a,#8b7cff);box-shadow:0 6px 20px #ff4d6a40}
-.brand b{font:800 18px system-ui;letter-spacing:-.3px;display:block}.brand small{color:var(--s);font-size:11px}
-.pill{font-size:11px;color:var(--s);background:#ffffff0a;border:1px solid var(--c);padding:6px 10px;border-radius:99px;display:flex;align-items:center;gap:6px}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 0 0 #16d39a88;animation:p 2s infinite}@keyframes p{70%{box-shadow:0 0 0 8px #16d39a00}}
-.hero{margin:18px 0 6px;padding:20px;border-radius:24px;background:linear-gradient(145deg,#1b1630 0%,#121421 55%,#10121a 100%);border:1px solid #2c2846;position:relative;overflow:hidden}
-.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#8b7cff33,transparent 70%)}
-.lbl{font-size:12px;color:var(--s)}.big{font:800 40px system-ui;letter-spacing:-1.5px;margin:2px 0 14px}.big small{font-size:16px;color:var(--s);font-weight:600;margin-left:4px}
+.brand{display:flex;align-items:center;gap:10px}.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#16d39a,#8b7cff)}
+.brand b{font:800 18px system-ui;display:block}.brand small{color:var(--s);font-size:11px}
+.pill{font-size:11px;color:var(--s);background:#ffffff0a;border:1px solid var(--c);padding:6px 10px;border-radius:99px}
+.hero{margin:18px 0 6px;padding:20px;border-radius:24px;background:linear-gradient(145deg,#122a2a,#121421 55%,#10121a);border:1px solid #1f3a3a}
+.lbl{font-size:12px;color:var(--s)}.big{font:800 40px system-ui;letter-spacing:-1.5px;margin:2px 0 14px}.big small{font-size:16px;color:var(--s);margin-left:4px}
 .st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.st3 div{background:#ffffff08;border:1px solid #ffffff0d;border-radius:14px;padding:10px}
 .st3 b{display:block;font:800 16px system-ui}.st3 span{font-size:11px;color:var(--s)}
 .g{color:var(--g)}.r{color:var(--r)}
-.alert{display:none;margin-top:12px;background:#ff4d6a1a;border:1px solid #ff4d6a55;color:#ffc2cc;border-radius:14px;padding:10px 12px;font-size:13px}
-.sec{display:flex;justify-content:space-between;align-items:center;margin:26px 2px 10px}.sec h3{margin:0;font-size:15px}.sec span{font-size:12px;color:var(--s)}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:24px 2px 10px}.sec h3{margin:0;font-size:15px}.sec span{font-size:12px;color:var(--s)}
 .card{background:linear-gradient(180deg,var(--k2),var(--k));border:1px solid var(--c);border-radius:20px;padding:14px 16px;margin-bottom:10px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.coin{display:flex;align-items:center;gap:10px}.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 12px system-ui;background:#ff4d6a22;color:var(--r);border:1px solid #ff4d6a44}
-.coin b{font-size:16px}.tag{font-size:10px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:6px;background:#ff4d6a22;color:var(--r);margin-left:6px}
-.pnl{font:800 20px system-ui;text-align:right}.pnl small{display:block;font-size:11px;font-weight:600;color:var(--s)}
-.sub{font-size:12px;color:var(--s);margin-top:8px}
-.track{position:relative;height:10px;border-radius:99px;margin:22px 0 26px;background:linear-gradient(90deg,#16d39a 0%,#16d39a55 40%,#ffffff14 58%,#ff4d6a55 75%,#ff4d6a 100%)}
-.mk{position:absolute;top:-4px;transform:translateX(-50%);text-align:center}.mk i{display:block;width:2px;height:18px;margin:auto;background:#ffffff55;border-radius:2px}
-.mk em{position:absolute;top:20px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;color:var(--s);white-space:nowrap}
-.now{position:absolute;top:-7px;width:24px;height:24px;transform:translateX(-50%);border-radius:50%;background:#fff;border:4px solid var(--m);box-shadow:0 4px 14px #8b7cff88}
-.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.chip{border-radius:12px;padding:8px;background:#ffffff08;border:1px solid #ffffff0d}.chip span{display:block;font-size:10px;color:var(--s)}.chip b{font-size:13px}
-.chip.st{border-color:#ff4d6a40}.chip.tp{border-color:#16d39a40}.chip.ok{background:#16d39a1a}
-.foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--s)}
-.ok2{color:var(--g)}.bad{color:var(--r);font-weight:700}
-button{background:#ffffff0a;color:var(--y);border:1px solid var(--c);border-radius:12px;padding:8px 12px;font:700 12px system-ui}
-.empty{text-align:center;padding:26px 16px;color:var(--s);background:var(--k);border:1px dashed var(--c);border-radius:20px}.empty div{font-size:30px;margin-bottom:6px}
-.hist{background:var(--k);border:1px solid var(--c);border-radius:20px;overflow:hidden}.hi{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff08}.hi:last-child{border:0}
-.hi b{font-size:14px}.hi small{display:block;font-size:11px;color:var(--s)}.hi .v{font:800 15px system-ui}
-.rule{background:var(--k);border:1px solid var(--c);border-radius:20px;padding:16px}
-.step{display:flex;gap:12px;align-items:flex-start;padding:8px 0}.step i{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-style:normal;background:#ffffff0a}
-.step b{display:block;font-size:13px}.step span{font-size:12px;color:var(--s)}
-.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.meta span{font-size:11px;color:var(--s);background:#ffffff08;border-radius:99px;padding:4px 9px}
-details{margin-top:10px}summary{font-size:12px;color:var(--s);cursor:pointer}.log{font-size:11px;color:var(--s);line-height:1.7;margin-top:8px;max-height:240px;overflow:auto}
-.tabs{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}.tabs b{flex:none;font-size:12px;padding:6px 11px;border-radius:99px;background:#ffffff0a;color:var(--s);cursor:pointer}.tabs b.on{background:var(--m);color:#fff}
-.rhead,.rr{display:grid;grid-template-columns:1.35fr .85fr .85fr .85fr 1fr 44px;gap:4px;align-items:center;padding:7px 6px;font-size:12px}.rhead{color:var(--s);font-size:11px;border-bottom:1px solid #ffffff10}
-.rr{border-bottom:1px solid #ffffff08}.rr:last-child{border:0}.rr b{font-size:13px}.rr span{text-align:right}.rhead span:not(:first-child){text-align:right}.rr.al{background:#ffb02012;border-radius:10px}
+.pnl{font:800 20px system-ui;text-align:right}.sub{font-size:12px;color:var(--s);margin-top:6px}
+button{background:#ff4d6a22;color:var(--r);border:1px solid #ff4d6a55;border-radius:10px;padding:6px 12px;font-weight:700}
+.li{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid #ffffff0d;font-size:13px}
+.log{font-size:12px;color:var(--s);padding:4px 2px}
+.err{display:none;background:#ff4d6a1a;border:1px solid #ff4d6a55;color:#ffc2cc;border-radius:14px;padding:10px 12px;font-size:13px;margin-top:12px}
 </style></head><body><div class="w">
-<div class="top"><div class="brand"><div class="ico">🚀</div><div><b>TEREKEME-1</b><small>🚀📉 pompa short · gerçek para · Bitget</small></div></div><div class="pill"><span class="dot" id="dot"></span><span id="saat">…</span></div></div>
-
-<div class="hero"><div class="lbl">Bakiye</div><div class="big"><span id="bak">–</span><small>USDT</small></div>
-<div class="st3"><div><b id="s1">–</b><span>Toplam kâr/zarar</span></div><div><b id="s2">–</b><span>İşlem · kazanan</span></div><div><b id="s3">–</b><span>Açık işlemler</span></div></div>
-<div class="alert" id="hata"></div></div>
-
-<div class="sec"><h3>⚡ TEREKEME-2 Scalp</h3><span id="sct"></span></div><div class="card" style="padding:10px"><div id="sc"></div></div>
-<div class="sec"><h3>Açık işlemler</h3><span id="acn"></span></div><div id="poz"></div>
-<div class="sec"><h3>📡 Radar</h3><span id="rdt"></span></div>
-<div class="card" style="padding:10px 10px 6px">
-<div class="tabs" id="rtab"><b data-k="g1" class="on">24 saat</b><b data-k="g2">2 gün</b><b data-k="g3">3 gün</b><b data-k="dd">Zirveden düşen</b></div>
-<div class="rhead"><span>Coin</span><span>24 sa</span><span>2 g</span><span>3 g</span><span>Zirveden</span><span></span></div><div id="radar"></div>
-<div class="sub" style="margin:6px 4px 4px">🔔 = 3 günlük zirvesinden %15+ inmiş (tepe yapmış olabilir) · 🚀 = botun eşiği (24 sa +%30) · bot 🚀 olanları aday yapar, yorulunca girer · 📉 = elle SHORT aç (işlem şifresi; aynı kurallar: stop %20, 🪜 merdiven, bot 3 + elle 2)</div></div>
-<div class="sec"><h3>🔔 Yorulma radarı</h3><span id="yrt"></span></div>
-<div class="card" style="padding:10px"><div id="yor"></div>
-<div class="sub" style="margin:6px 2px 2px">1 sa grafik · ① RSI son 6 saatte 80'i geçti mi · ② bu saat mumu <b>eşiğin altında</b> kapanmalı (EMA9) · 4s = 4 saatlik yön (↑ hâlâ yükseliyor = riskli) · 🔔 YORULDU = elle 📉 açılabilir</div></div>
-<div id="adw" style="display:none"><div class="sec"><h3>⏳ Pompa adayları</h3><span>yorulma teyidi bekleniyor · en çok 48 sa</span></div><div id="aday"></div></div>
-<div id="izw" style="display:none"><div class="sec"><h3>👀 İzleme alarmı</h3><span>stop olan coinler · 3 gün</span></div><div id="izle"></div></div>
-<div class="sec"><h3>Geçmiş</h3><span id="gn"></span></div><div id="kap"></div>
-
-<div class="sec"><h3>Nasıl çalışır?</h3><span id="ver"></span></div>
-<div class="rule">
-<div class="step"><i>🔎</i><div><b>Tarar</b><span>Her 5 dk'da 24 saatte +%30'dan fazla yükselen coini ⏳ aday yapar (hemen girmez)</span></div></div>
-<div class="step"><i>🔔</i><div><b>Yorulma teyidi</b><span>1 sa RSI 80'i geçip mum EMA9 altına kapanınca girer · ort. ≈6 sa · 48 sa'de gelmezse girmez</span></div></div>
-<div class="step"><i>📉</i><div><b>SHORT açar</b><span>2 USDT × 3x izole · en çok 2 işlem · aynı coine 3 gün tekrar yok</span></div></div>
-<div class="step"><i>🎯</i><div><b>🪜 Merdiven</b><span>%15 düşünce stop girişin %10 altına; sonra her %5 düşüşte stop %5 aşağı. Sabit TP yok</span></div></div>
-<div class="step"><i>⛔</i><div><b>Stop: %20 yükselişte</b><span>Borsada stop emri · tasfiye fiyatının önünde</span></div></div>
-<div class="step"><i>🔒</i><div><b>Kâr kilidi: %15 kârda</b><span>Fiyat %15 düşünce stop girişin %10 altına çekilir (≈ +0,60 $ garanti)</span></div></div>
-<div class="step"><i>⌛</i><div><b>En çok 3 gün</b><span>Hedefe gitmezse süre dolunca kapanır · toplam −3 $'da bot durur</span></div></div>
-<details><summary>Kayıt defteri</summary><div class="log" id="log"></div></details>
-</div>
+<div class="top"><div class="brand"><div class="ico">⚡</div><div><b>TEREKEME-1</b><small>Scalp · 2 USDT × 5x · en çok 6</small></div></div><div class="pill" id="sur">…</div></div>
+<div class="hero"><div class="lbl">Borsa bakiyesi</div><div class="big" id="bak">–<small>USDT</small></div>
+<div class="st3"><div><b id="top">–</b><span>scalp toplam</span></div><div><b id="acn">–</b><span>açık</span></div><div><b id="kaz">–</b><span>kazanan</span></div></div>
+<div class="err" id="err"></div></div>
+<div class="sec"><h3>Açık işlemler</h3><span id="gun"></span></div><div id="poz"></div>
+<div class="sec"><h3>Kapananlar</h3><span id="kn"></span></div><div class="card" id="kap"></div>
+<div class="sec"><h3>Son olaylar</h3><span></span></div><div class="card" id="lg"></div>
+<div class="sec"><h3>Kural</h3><span></span></div><div class="card sub" style="margin:0">24 sa'te +%10 ve üstü yükselmiş, hacmi ≥ 5M $ coin · 5 dk mum sert KIRMIZI (≥ 4× normal hareket) + hacim ≥ 3× ortalama + fiyat 1 günlük ortalamanın üstünde → <b>LONG</b>. TP ≈ 3× normal hareket, stop ≈ 2× (borsada), en çok 3 saat. Her açılış/kapanış Telegram'a gelir.</div>
 </div><script>
-const $=i=>document.getElementById(i),f=(x,d)=>Number(x).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}),fy=x=>{x=Number(x);return f(x,x>=100?2:x>=1?4:x>=0.01?5:7)},sg=(x,d=2)=>(x>0?'+':x<0?'−':'')+f(Math.abs(x),d),cl=x=>(x||0)>=0?'g':'r';
-const sa=t=>new Date(t*1000).toLocaleString('tr-TR',{timeZone:'Europe/Stockholm',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),kal=t=>{const m=Math.max(0,Math.round((t-Date.now()/1000)/60));return m>=1440?Math.floor(m/1440)+' g '+Math.floor(m%1440/60)+' sa':Math.floor(m/60)+' sa '+(m%60)+' dk'};
-async function gac(s){const sf=prompt(s+' için GERÇEK SHORT açılsın mı?\n2 $ × 3x · stop %20 · 🪜 merdiven · en çok 3 gün\nİşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/ac',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
-async function gkapat(s){const sf=prompt(s+' işlemi şimdi kapatılsın mı? İşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/kapat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
+const $=i=>document.getElementById(i),f=(x,n=2)=>(x==null?'–':(+x).toFixed(n)),sg=x=>x==null?'–':(x>=0?'+':'')+(+x).toFixed(2)+' $';
+const sa=t=>new Date(t*1000).toLocaleString('tr',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+async function kapat(s,m){const sf=prompt(s+' şimdi kapatılsın mı? İşlem şifresi:');if(!sf)return;try{const r=await(await fetch('api/kapat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,sifre:sf})})).json();alert(r.m)}catch(e){alert('Hata: '+e)}yenile()}
 async function yenile(){try{
-const d=await(await fetch('api',{cache:'no-store'})).json(),g=d.gercek_pp||{};try{const q=d.gercek_sc||{},P=q.P||[],L=q.log||[],S=q.son||[];$('sct').textContent=`toplam ${(q.zarar>=0?'+':'')+(q.zarar||0).toFixed(2)} $ · açık ${P.length}/${q.maxg||6}`;
-$('sc').innerHTML=(P.map(p=>`<div class="row"><b>${p.s} LONG</b><span class="${(p.pnl||0)>=0?'g':'r'}">${p.pnl!=null?((p.pnl>=0?'+':'')+p.pnl.toFixed(2)+' $'):'…'}</span></div><div class="sub">giriş ${p.giris} · stop ${p.stop??'–'}${p.borsa&&p.borsa.length?' ✅ borsada':' ⚠️'}</div>`).join('')||'<div class="sub">açık scalp yok — sinyal bekleniyor</div>')
-+S.slice(0,8).map(x=>`<div class="sub">${(x.pnl||0)>0?'🟢':'🔴'} ${x.s} ${x.pnl!=null?((x.pnl>=0?'+':'')+x.pnl.toFixed(2)+' $'):''} · ${x.neden||''}</div>`).join('')
-+L.slice(0,4).map(x=>`<div class="sub" style="opacity:.7">${new Date(x[0]*1000).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'})} ${x[1]}</div>`).join('');}catch(e){}
-const tum=['gercek_pp','gercek_ld','gercek_sy','gercek_ft','gercek_hl','gercek_ps','gercek_hz','gercek'].map(k=>d[k]).filter(Boolean);
-const BK=tum.map(x=>x.bakiye).find(v=>v!=null);$('bak').textContent=BK!=null?f(BK,2):'…';
-$('saat').textContent=new Date().toLocaleTimeString('tr-TR',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',second:'2-digit'});$('dot').style.background='var(--g)';$('ver').textContent=d.v;
-const H=[g.hata,g.bsl_hata,g.dur?'Bot durdu (zarar sınırı)':''].filter(Boolean);$('hata').style.display=H.length?'block':'none';$('hata').textContent='⚠️ '+H.join(' · ');
-const P=g.P||[],K=(g.son||[]).slice().sort((a,b)=>b.tk-a.tk),tz=K.reduce((a,x)=>a+(x.pnl||0),0),acp=P.reduce((a,x)=>a+(x.pnl||0),0);
-$('s1').innerHTML=`<span class="${cl(tz)}">${sg(tz)} $</span>`;$('s2').textContent=K.length+' · '+K.filter(x=>x.pnl>0).length;$('s3').innerHTML=P.length?`<span class="${cl(acp)}">${sg(acp)} $</span>`:'0';
-$('acn').textContent=P.length+' / '+(g.maxg||2);$('gn').textContent=K.length?K.length+' işlem':'';
-$('poz').innerHTML=P.map(x=>{const gi=x.giris,c=x.fiyat||gi,st=x.stop||gi*1.2,tp=x.tp||gi*0.8,tp2=x.tpler&&x.tpler[1],lo=(tp2||tp)*0.97,hi=st*1.02,pos=v=>Math.min(100,Math.max(0,(v-lo)/(hi-lo)*100)),ch=(c/gi-1)*100;
-const mk=(v,t)=>`<div class="mk" style="left:${pos(v)}%"><i></i><em>${t}</em></div>`;
-const gar=st<gi?(gi-st)/gi*(g.mj||2)*(g.lev||3):0;
-const N=(g.mj||2)*(g.lev||3),dd=Math.max(0,1-c/gi),bs=[];for(let k=0;k<6;k++){const at=0.15+k*0.05,kl=0.10+k*0.05;bs.push({at,kl,fy:gi*(1-at),sf:gi*(1-kl),g:N*(kl-0.0015),ok:dd>=at});}
-const sonr=bs.find(b=>!b.ok),mer=`<div style="margin:8px 0 10px;padding:8px 10px;border-radius:12px;background:#ffffff08;font-size:13px">
-<div style="font-weight:700;margin-bottom:4px">🪜 Merdiven · fiyat girişten %${(dd*100).toFixed(1)} aşağıda</div>
-${bs.slice(0,4).map(b=>`<div style="display:flex;justify-content:space-between;gap:8px;opacity:${b.ok?1:.6};color:${b.ok?'#4ade80':'inherit'}"><span>${b.ok?'✅':'⬜'} %${(b.at*100).toFixed(0)} düşüş (${fy(b.fy)})</span><span>stop ${fy(b.sf)} → +${b.g.toFixed(2)} $</span></div>`).join('')}
-${sonr?`<div style="margin-top:4px;opacity:.8">Sonraki basamak: fiyat ${fy(sonr.fy)} altına inince garanti +${sonr.g.toFixed(2)} $</div>`:''}
-${gar>0?'<div style="margin-top:4px;color:#4ade80">Kâr kilitli — kapatmana gerek yok, bot kendisi yönetiyor</div>':''}</div>`;
-return `<div class="card"${gar>0?' style="border-color:#22c55e;box-shadow:0 0 0 1px #22c55e55"':''}>${gar>0?`<div style="background:#22c55e22;color:#4ade80;font-weight:700;border-radius:12px;padding:8px 12px;margin-bottom:10px">🟢 KÂR GARANTİDE · en az +${gar.toFixed(2)} $</div>`:''}<div class="row"><div class="coin"><div class="av">${x.s.slice(0,3)}</div><div><b>${x.s}</b><span class="tag">SHORT</span><div class="sub" style="margin:0">${g.mj||2} $ × ${g.lev||3}x · ${sa(x.t)}</div></div></div>
-<div class="pnl ${cl(x.pnl)}">${x.pnl!=null?sg(x.pnl)+' $':'…'}<small>fiyat ${sg(ch,1)}%</small></div></div>
-<div class="track">${x.tpler&&x.tpler.length?mk(tp,'🎯 TP'):mk(gi*0.85,'🪜 kilit')}${tp2?mk(tp2,'🎯 TP2'):''}${mk(gi,'giriş')}${mk(st,'⛔ stop')}<div class="now" style="left:${pos(c)}%"></div></div>
-${mer}<div class="chips"><div class="chip st"><span>⛔ Stop</span><b>${fy(st)}</b></div><div class="chip"><span>Şimdi</span><b>${fy(c)}</b></div>${x.tpler&&x.tpler.length?`<div class="chip tp"><span>🎯 TP${tp2?' 1 / 2':''}</span><b>${fy(tp)}${tp2?' · '+fy(tp2):''}</b></div>`:`<div class="chip tp"><span>🪜 kilit</span><b>${fy(gi*0.85)}</b></div>`}</div>
-<div class="foot"><span>${x.borsa===undefined||x.borsa===null?'borsa kontrol ediliyor…':x.borsa.length?'<span class="ok2">✓ borsada stop</span>':'<span class="bad">⚠️ borsada stop yok</span>'}${x.tpler&&x.tpler.length?' · <span class="ok2">✓ TP</span>':''} · ⌛ ${kal(x.t+3*86400)}</span><button onclick="gkapat('${x.s}')">Kapat</button></div></div>`}).join('')||'<div class="empty"><div>🔭</div>Açık işlem yok<br><small>pompa + yorulma teyidi bekleniyor</small></div>';
-$('kap').innerHTML=K.length?'<div class="hist">'+K.slice(0,20).map(x=>`<div class="hi"${x.pnl>0?' style="border-left:4px solid #22c55e"':x.pnl<0?' style="border-left:4px solid #ef4444"':''}><div><b>${x.pnl>0?'🟢 ':x.pnl<0?'🔴 ':''}${x.s}</b><small>${sa(x.tk)} · ${x.neden}</small></div><div class="v ${cl(x.pnl)}">${x.pnl!=null?sg(x.pnl)+' $':'?'}</div></div>`).join('')+'</div>':'<div class="empty"><div>📭</div>Henüz kapanan işlem yok</div>';
-const YR=(d.yor&&d.yor.liste)||[];if(d.yor&&d.yor.t)$('yrt').textContent='güncelleme '+sa(d.yor.t);
-$('yor').innerHTML=YR.map(y=>{const r1=y.rmax>=80;const dur=y.hazir?'<b style="color:#4ade80">🔔 YORULDU</b>':y.geri?'<b style="color:#fbbf24">⚠️ geri yükseldi — girme</b>':r1?'<b style="color:#fbbf24">🟡 şişti</b>':'<b style="color:var(--a)">⏳ şişmedi</b>';
-return `<div style="padding:9px 2px;border-bottom:1px solid #ffffff12${y.hazir?';background:#22c55e14':''}"><div class="row"><b>${y.s}${y.acik?' <small>(açık)</small>':''}</b>${dur}</div>
-<div class="sub" style="margin:3px 0">24 sa +${f(y.ch*100,0)}% · fiyat ${fy(y.p)} · 4s ${y.y4||'?'}</div>
-<div class="sub" style="margin:2px 0">${r1?'✅':'⬜'} ① RSI zirvesi ${f(y.rmax,0)}${r1?'':' (80\'e '+f(80-y.rmax,0)+')'} · şimdi ${f(y.rsi,0)}</div>
-${y.sat!=null||y.oi1!=null?`<div class="sub" style="margin:2px 0">🩸 satış baskısı (gözlem): satış ${y.sat!=null?'%'+f(y.sat*100,0):'–'}${y.sat>=0.6?' 🔴':''} · OI 1 sa ${y.oi1!=null?(y.oi1>=0?'+':'')+f(y.oi1*100,1)+'%':'ölçülüyor'}${y.oi1<=-0.05?' 🔻':''} · tepeden −%${f((y.dd||0)*100,0)}</div>`:''}<div class="sub" style="margin:2px 0">${y.hazir?'✅':'⬜'} ② şu anki fiyat EMA9 altında olmalı · eşik ${fy(y.esik)} · fiyat ${y.uz>=0?'%'+f(y.uz*100,1)+' üstünde':'%'+f(-y.uz*100,1)+' altında'}</div>
-${y.hazir&&!y.acik?`<div style="text-align:right"><button onclick="gac('${y.s}')">📉 SHORT aç</button></div>`:''}</div>`}).join('')||'<div class="sub">24 saatte +%25 üstü coin yok</div>';
-const RD=(d.radar&&d.radar.liste)||[];if(d.radar&&d.radar.t)$('rdt').textContent='güncelleme '+sa(d.radar.t);
-const rk=window.RK||'g1',pc=x=>x==null?'–':`<span class="${x>=0?'g':'r'}" style="${Math.abs(x)>=0.3?'font-weight:800':''}">${x>=0?'+':'−'}${f(Math.abs(x)*100,0)}%</span>`;
-const RL=RD.slice().filter(x=>rk!=='dd'||((x.g3||0)>=0.3||(x.g2||0)>=0.3)).sort((a,b)=>(b[rk]||-9)-(a[rk]||-9)).slice(0,15);
-$('radar').innerHTML=RL.map(x=>`<div class="rr ${x.dd>=0.15?'al':''}"><b>${x.g1>=0.3?'🚀':''}${x.dd>=0.15?'🔔':''}${x.s}</b>${pc(x.g1)}${pc(x.g2)}${pc(x.g3)}<span style="color:${x.dd>=0.15?'var(--a)':'var(--s)'};${x.dd>=0.15?'font-weight:800':''}">−${f(x.dd*100,0)}%</span><span><button style="padding:4px 6px;font-size:11px;${x.dd>=0.15?'background:#ff4d6a33;color:var(--r);border-color:#ff4d6a66':''}" onclick="gac('${x.s}')">📉</button></span></div>`).join('')||'<div class="sub" style="padding:10px">Radar ilk taramayı yapıyor (birkaç dakika)…</div>';
-document.querySelectorAll('#rtab b').forEach(b=>{b.className=b.dataset.k===rk?'on':'';b.onclick=()=>{window.RK=b.dataset.k;yenile()}});
-const YRM={};(YR||[]).forEach(y=>YRM[y.s]=y);const AD=Object.entries(d.pp_aday||{});$('adw').style.display=AD.length?'block':'none';$('aday').innerHTML=AD.map(([s,a])=>{const r1=a.rmax>=80,uz=a.e9?(a.kap/a.e9-1)*100:null,kal=Math.max(0,48-(Date.now()/1000-a.t)/3600);
-const yg=YRM[s.replace('USDT','')]||{};if(a.hazir&&yg.geri)a.hazir=0,a.geri=1;const dur=a.hazir?'<b style="color:#4ade80">🔔 YORULDU · giriş</b>':a.geri?'<b style="color:#fbbf24">⚠️ geri yükseldi — girme</b>':r1?'<b style="color:#fbbf24">🟡 şişti · dönüş bekleniyor</b>':'<b style="color:var(--a)">⏳ henüz şişmedi</b>';
-return `<div class="card"${a.hazir?' style="border-color:#22c55e"':''}><div class="row"><b>${s.replace('USDT','')}</b>${dur}</div>
-<div class="sub">24 sa +${f(a.ch*100,0)}% · ${kal.toFixed(0)} sa süre kaldı</div>
-<div class="sub">${r1?'✅':'⬜'} 1) 1 sa RSI 80'i geçsin — ${a.rmax!=null?'en yüksek '+f(a.rmax,0)+(r1?'':' (80\'e '+f(80-a.rmax,0)+' kaldı)'):'ölçülüyor…'}</div>
-<div class="sub">${a.hazir?'✅':'⬜'} 2) 1 sa mum EMA9 altında kapansın — ${uz==null?'ölçülüyor…':uz<0?'altında ('+f(uz,1)+'%)':'EMA9\'un %'+f(uz,1)+' üstünde'}</div></div>`}).join('');
-const IZ=Object.entries(d.pp_izle||{});$('izw').style.display=IZ.length?'block':'none';
-$('izle').innerHTML=IZ.map(([s,z])=>{const c=z.fiyat||z.tepe,dus=(1-c/z.tepe)*100;return `<div class="card" style="${z.uyari?'border-color:#ffb02088;background:linear-gradient(180deg,#2a2210,#10121a)':''}"><div class="row"><b>${s}</b><b style="color:${z.uyari?'var(--a)':'var(--s)'}">${z.uyari?'🔔 tepe yapmış olabilir':'izleniyor'}</b></div><div class="sub">zirve ${fy(z.tepe)} · şimdi ${fy(c)} (zirveden −${f(dus,1)}%) · alarm −15%'te · bot girmez, karar senin</div></div>`}).join('');
-$('log').innerHTML=(g.log||[]).slice(0,30).map(l=>`<div>${sa(l[0])} · ${l[1]}</div>`).join('')||'—';
-}catch(e){$('dot').style.background='var(--r)';$('saat').textContent='bağlantı yok'}}
-yenile();setInterval(yenile,5000);
+const d=await(await fetch('api',{cache:'no-store'})).json(),q=d.gercek_sc||{},o=d.gercek_pp||{};
+$('sur').textContent=(d.v||'')+' · '+(q.v||'');
+$('bak').innerHTML=f(q.bakiye)+'<small>USDT</small>';
+const S=q.son||[],k=S.filter(x=>(x.pnl||0)>0).length;
+$('top').innerHTML=`<span class="${(q.zarar||0)>=0?'g':'r'}">${sg(q.zarar)}</span>`;$('acn').textContent=(q.P||[]).length+'/'+(q.maxg||6);$('kaz').textContent=S.length?k+'/'+S.length:'–';
+const kart=(p,eski)=>`<div class="card"><div class="row"><div><b>${p.s}</b> <small style="color:var(--s)">${p.yon}${eski?' · eski bot':''}</small></div><div class="pnl ${(p.pnl||0)>=0?'g':'r'}">${p.pnl!=null?sg(p.pnl):'…'}</div></div>
+<div class="sub">giriş ${p.giris} · stop ${p.stop??'–'} ${p.borsa&&p.borsa.length?'✅ borsada':'⚠️ borsada görünmüyor'} · ${sa(p.t)}</div><div style="text-align:right;margin-top:6px"><button onclick="kapat('${p.s}')">✋ Kapat</button></div></div>`;
+$('poz').innerHTML=(q.P||[]).map(p=>kart(p,0)).join('')+(o.P||[]).map(p=>kart(p,1)).join('')||'<div class="card sub" style="margin:0">Açık işlem yok — sinyal bekleniyor</div>';
+$('kn').textContent=S.length+' işlem';
+$('kap').innerHTML=S.map(x=>`<div class="li"><span>${(x.pnl||0)>0?'🟢':'🔴'} ${x.s} <small style="color:var(--s)">${sa(x.tk)} · ${x.neden||''}</small></span><b class="${(x.pnl||0)>=0?'g':'r'}">${sg(x.pnl)}</b></div>`).join('')||'<div class="sub" style="margin:0">Henüz kapanan yok</div>';
+$('lg').innerHTML=(q.log||[]).slice(0,12).map(x=>`<div class="log">${sa(x[0])} · ${x[1]}</div>`).join('')||'<div class="sub" style="margin:0">–</div>';
+const e=q.hata||q.bsl_hata;$('err').style.display=e?'block':'none';$('err').textContent=e?'⚠️ '+e:'';
+}catch(e){$('err').style.display='block';$('err').textContent='Bağlantı hatası: '+e}}
+yenile();setInterval(yenile,10000);
 </script></body></html>
