@@ -1,4 +1,5 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U19.9 (01.01 14:30): 💵 TEREKEME-1 yeni gerçek işlem AÇMAZ (gpp.DURDUR). Açık COW/FLUID borsadaki stop + merdivenle yönetilmeye devam; kağıt PP sinyalleri izlenir.
 # U19.8 (31.12 15:45, Sadık "ekleyelim"): 🩸 satış baskısı GÖZLEM — radar coinlerinde son 100 işlemin satış payı + açık pozisyon (OI) 1 sa değişimi
 #       + 24 sa tepeden düşüş; saatte bir /data/baski.json'a kaydedilir. İŞLEM AÇMAZ, kural değişmedi. ~2 hafta sonra işe yarıyor mu bakılacak.
 # U19.7 (31.12 15:35, Sadık "yükselen coine neden yoruldu diyor" — TRIA): radar 🔔 YORULDU ve 📉 SHORT düğmesi artık ŞU ANKİ fiyat da EMA9'un
@@ -202,6 +203,7 @@ def _gpp_log_tg(m):                                                     # U19.1:
     if any(k in m for k in ("GERÇEK SHORT", "GERÇEK KAPANDI", "⚠️", "DURDU", "durdu")): tg(m[:400])
 gpp.log = _gpp_log_tg
 gpp.MJ, gpp.LEV, gpp.MAXG, gpp.STOP_MAX, gpp.ZARAR_SINIR, gpp.TP_YUZDE = 2.0, 3, 5, 0.20, -3.0, None
+gpp.DURDUR = True   # U19.9 (01.01 14:25, Sadık "hepsi ters gidiyor… yeter ki kaybetme, kontrol sende"): YENİ gerçek işlem açılmaz (bot + elle). Açıklar stop/merdivenle yönetilir. Geri açmak: False
 gpp.TP_KADEME = [(0.35, 1.0)]   # U18.5: borsada TP %35 ·  # U18.3: borsada TP yok, merdiven stop takip eder. Eski: [(0.30, 1.0)]   # U17.9: tek TP %30 (lab: 15dk +30,9 / 4sa +23,1 / 400g +23,3 — %20: +13,2/+12,8/+23,5)                              # borsada iki limit TP
 gld.DURDUR = True                                                       # U16.2: Sadık "gerçeği kapat" — yeni gerçek işlem yok
 ghs.DURDUR = True                                                       # U15.3: Sadık "gerçek botu durdur" — yeni işlem yok, açıklar kapanana kadar yönetilir
@@ -211,7 +213,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U19.8 (31.12)"
+V = "U19.9 (01.01)"
 ESKI_KAPALI = True                                                       # U19.6: sadece TEREKEME-1 (🚀📉 PP + gpp) çalışır
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
