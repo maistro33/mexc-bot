@@ -1,4 +1,6 @@
 # 🎯 ÜÇLÜ ONAY — KAĞIT scalp bot (borsaya emir YOK). Sürüm U3.0 (28.11)
+# U20.3 (02.01 10:10, BAN dersi: sinyal mumu 0,1803 kapandı, bot 43 sn sonra 0,1736'dan girdi, 22 sn'de −%3,8 stop, −0,45 $): giriş anındaki fiyat
+#       sinyal kapanışından 1×ATR'den fazla aşağıdaysa GİRMEZ (testteki varsayım: giriş ≈ kapanış). Kural aynı.
 # U20.2 (02.01 00:20, Sadık "çok işlem olsun"): ⚡ scalp'ta "24 sa ≥ +%10" şartı kaldırıldı (SC_CH=−9) → hacmi ≥ 5M her coin (büyükler hariç). Lab: günde ≈16 sinyal (önce ≈1,8).
 # U20.1 (01.01 22:25, Sadık "eski bottan kalan paneli kaldır, sadece şu anki scalp, isim aynı olabilir"): yeni panel.html (P3.0) sadece ⚡ Scalp; eski panel panel_eski.html.
 #       Eski botun açık işlemi (COW) kapanana kadar aynı listede "eski bot" etiketiyle görünür. ✋ Kapat artık scalp işlemlerini de kapatır.
@@ -230,7 +232,7 @@ ghz.BOT, ghz.DOSYA_AD, ghz.BOT_AD = "HZ", "gercek_hz.json", "⚡ Hızlı Dip"
 ghz.MJ, ghz.LEV, ghz.MAXG, ghz.STOP_MAX = 3.0, 5, 3, 0.05; ghz.DURDUR = True   # U11.1: lab −66 $ → durduruldu
                 # kağıtla aynı 3 $ × 5x; stop ≤%4 (tasfiye ~%19)
 
-V = "U20.2 (02.01)"
+V = "U20.3 (02.01)"
 ESKI_KAPALI = True                                                       # U19.6: sadece TEREKEME-1 (🚀📉 PP + gpp) çalışır
 BG = "https://api.bitget.com/api/v2/mix/market/"
 KASA0, MJ, LEV, MAXA = 100.0, 3.0, 5, 10
@@ -1014,7 +1016,10 @@ def sc_dongu():                                                          # U20.0
                     A = _ema(tr, 168)[-1]; eg = _ema(c_, 288)[-1]; vm = _ema(v_, 288)[-1]
                     dus = (o_[-1] - c_[-1]) / c_[-1]
                     if A <= 0 or dus < SC_K * A or v_[-1] < SC_HX * vm or c_[-1] <= eg: continue
-                    c = fy.get(s) or c_[-1]; sl_ = min(max(SC_SL * A, 0.006), 0.04); tp_ = SC_TP * A * (sl_ / (SC_SL * A))
+                    c = fy.get(s) or c_[-1]
+                    if c < c_[-1] * (1 - A):                             # U20.3: fiyat sinyal mumunun kapanışından 1×ATR'den fazla aşağı kaçmışsa (düşen bıçak) girme — test, giriş ≈ kapanış varsayıyordu (BAN dersi)
+                        SC["log"].insert(0, [int(time.time()), f"⏭️ {ad(s)} atlandı: fiyat sinyal kapanışından %{(1 - c / c_[-1]) * 100:.1f} aşağı kaçmış (düşüş sürüyor)"]); SC["log"] = SC["log"][:200]; continue
+                    sl_ = min(max(SC_SL * A, 0.006), 0.04); tp_ = SC_TP * A * (sl_ / (SC_SL * A))
                     ac(s, 1, c, f"⚡ 24 sa {float(x['change24h'])*100:+.0f}% · 5 dk düşüş %{dus*100:.1f} ({dus/A:.1f}×ATR) · hacim {v_[-1]/vm:.1f}x → LONG", H=SC, stop=c * (1 - sl_), adim=9.0)
                     SC["acik"][s]["hedef"] = c * (1 + KAYMA) * (1 + tp_); dolu.add(s); kaydet()
         except Exception as e: print("scalp hata", e, flush=True); traceback.print_exc()
